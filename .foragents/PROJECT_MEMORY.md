@@ -66,7 +66,7 @@
   - Baked pre-populated single-atlas `Dynamic` `SDFAA` fonts (`Inter-Regular SDF.asset`, `JetBrainsMono-Regular SDF.asset`, `1024x1024`, `pad=6`, `multiAtlas=false`) and rendered all emblems/icons via zero-texture `Painter2D` / `MeshGenerationContext.Allocate` (`0` OS fallback atlases).
   - Implemented 1-Draw-Call `HubBackdropEffect` (4 soft radial glow orbs, 64px architectural grid, 48 interactive particles + constellation filaments) and out-of-phase squircle card levitation/hover/punch motion via `IVisualElementScheduledItem` (`1–4 DC` on Hub).
   - Implemented `MacOSTahoeView` with 7 draggable floating windows reusing existing DI Domain Services, 4 Tahoe theme tokens (`Dark`, `White`, `Indigo`, `Crimson`), `Open All` / `Run Benchmark` / `Close All`, and `21/21` passing EditMode tests.
-- [ ] **Next**: Review and commit/merge `feature/welcome-hub-launcher` into `develop`.
+- [/] **[feature/addressables-so-dto-system]**: Full `DTO -> ServiceProvider -> Model -> View` system using `ScriptableObject` (`[SerializeField] Dictionary`) + Addressables (RefCount domain lifecycle, `SpriteAtlas`, 1 shared `Material` + `Vertex.tint`, full migration of all Showcase modules & removal of hardcoded data from Models/Views/`ShowcaseTextFormatter`, plus `SUIF` core/Addressables provider abstractions and `ai-workflow` evolution).
 
 ---
 
