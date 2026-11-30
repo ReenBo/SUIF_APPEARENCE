@@ -306,7 +306,6 @@ MonoBehaviour:
   autoInjectGameObjects: []
   _uiRootPrefab: {fileID: 0}
   _sceneUiRoot: {fileID: 1802787448}
-  _inventoryCatalog: {fileID: 11400000, guid: 1247515020a342344bd4a87cd0f438b5, type: 2}
 --- !u!1 &1802787447
 GameObject:
   m_ObjectHideFlags: 0

@@ -12,52 +12,109 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f01d6eea17340c74d8d98cb7a613280f, type: 3}
   m_Name: ShowcaseInventoryCatalog
   m_EditorClassIdentifier: Showcase::SUIF.Showcase.Data.ShowcaseInventoryCatalog
+  _sharedIconMaterial: {fileID: 2100000, guid: 6888547b9e8ca974aa2ae10ab4a41422, type: 2}
   _entries:
-  - Code: 0
-    Category: 0
-    WeightKg: 4.2
-    Rarity: 7
-    StatKind: 0
-    StatValue: 940
-  - Code: 1
-    Category: 1
-    WeightKg: 0.4
-    Rarity: 5
-    StatKind: 1
-    StatValue: 16
-  - Code: 2
-    Category: 2
-    WeightKg: 1.1
-    Rarity: 6
-    StatKind: 2
-    StatValue: 32
-  - Code: 3
-    Category: 3
-    WeightKg: 0.1
-    Rarity: 1
-    StatKind: 3
-    StatValue: 45
-  - Code: 4
-    Category: 4
-    WeightKg: 0.2
-    Rarity: 0
-    StatKind: 4
-    StatValue: 80
-  - Code: 5
-    Category: 5
-    WeightKg: 6.8
-    Rarity: 3
-    StatKind: 5
-    StatValue: 320
-  - Code: 6
-    Category: 6
-    WeightKg: 0.5
-    Rarity: 2
-    StatKind: 6
-    StatValue: 450
-  - Code: 7
-    Category: 7
-    WeightKg: 0
-    Rarity: 4
-    StatKind: 7
-    StatValue: 5
+  - key: CYB_01
+    value:
+      DisplayCode: CYB_01
+      Name: MANTIS_BLADE_MK4
+      Category: CYBERWARE
+      Description: High-frequency thermal monowire edge with neural reflex link.
+      WeightKg: 4.2
+      RarityBadge: '[ICONIC]'
+      StatPrefix: 
+      StatSuffix: ' DPS'
+      StatValue: 940
+      Icon: {fileID: 21300000, guid: ced8354a1824a5845a794d5943f71bc0, type: 3}
+      EffectTint: {r: 1, g: 0.25, b: 0.42, a: 1}
+  - key: OPT_02
+    value:
+      DisplayCode: OPT_02
+      Name: KIROSHI_ORACLE_V3
+      Category: OPTICS
+      Description: Threat-highlighting FUI target reticle overlay with wall-penetrating sonar.
+      WeightKg: 0.4
+      RarityBadge: '[SPEC_OPS]'
+      StatPrefix: 
+      StatSuffix: X ZOOM
+      StatValue: 16
+      Icon: {fileID: 21300000, guid: 3af3e6e09a217274d98655d9f888393e, type: 3}
+      EffectTint: {r: 0, g: 0.94, b: 1, a: 1}
+  - key: DECK_03
+    value:
+      DisplayCode: DECK_03
+      Name: NETWATCH_RIPPLER
+      Category: CYBERDECK
+      Description: Spreads quickhack daemons across 4 adjacent subnet nodes.
+      WeightKg: 1.1
+      RarityBadge: '[LEGENDARY]'
+      StatPrefix: 
+      StatSuffix: ' RAM'
+      StatValue: 32
+      Icon: {fileID: 21300000, guid: 17e9b6b5a14d322429d143238e1839ac, type: 3}
+      EffectTint: {r: 1, g: 0.72, b: 0.16, a: 1}
+  - key: MOD_04
+    value:
+      DisplayCode: MOD_04
+      Name: R3_KERNEL_BOOSTER
+      Category: CHIPWARE
+      Description: Accelerates MVVM reactive property bindings with zero GC spikes.
+      WeightKg: 0.1
+      RarityBadge: '[RARE]'
+      StatPrefix: +
+      StatSuffix: '% TICK'
+      StatValue: 45
+      Icon: {fileID: 21300000, guid: f52c708b8d959dc4787af3b0c8edb695, type: 3}
+      EffectTint: {r: 0.35, g: 0.78, b: 1, a: 1}
+  - key: STIM_05
+    value:
+      DisplayCode: STIM_05
+      Name: MAXDOC_INHALER
+      Category: CONSUMABLE
+      Description: Instant nanite tissue reconstruction compound.
+      WeightKg: 0.2
+      RarityBadge: '[COMMON]'
+      StatPrefix: +
+      StatSuffix: '% HP'
+      StatValue: 80
+      Icon: {fileID: 21300000, guid: ad522905a30a2bf4abad6332ac474e0a, type: 3}
+      EffectTint: {r: 0.36, g: 0.96, b: 0.62, a: 1}
+  - key: ARM_06
+    value:
+      DisplayCode: ARM_06
+      Name: SUBDERMAL_TITANIUM
+      Category: ARMOR
+      Description: Ballistic weave plated directly beneath epidermis.
+      WeightKg: 6.8
+      RarityBadge: '[HEAVY]'
+      StatPrefix: +
+      StatSuffix: ' ARM'
+      StatValue: 320
+      Icon: {fileID: 21300000, guid: 2a297fa16f3d4da49975407dd4bbb633, type: 3}
+      EffectTint: {r: 0.84, g: 0.88, b: 0.94, a: 1}
+  - key: EMP_07
+    value:
+      DisplayCode: EMP_07
+      Name: VOLT_GRENADE_X
+      Category: ORDNANCE
+      Description: Disables robotic actuators and HUD overlays within 8m radius.
+      WeightKg: 0.5
+      RarityBadge: '[TACTICAL]'
+      StatPrefix: 
+      StatSuffix: ' EMP'
+      StatValue: 450
+      Icon: {fileID: 21300000, guid: ba815583b84f5f24c980004361100a87, type: 3}
+      EffectTint: {r: 0.38, g: 0.68, b: 1, a: 1}
+  - key: KEY_08
+    value:
+      DisplayCode: KEY_08
+      Name: ARASAKA_AUTH_SHARD
+      Category: KEY_ITEM
+      Description: Biometric clearance token for orbital relay terminal.
+      WeightKg: 0
+      RarityBadge: '[ENCRYPTED]'
+      StatPrefix: LVL_
+      StatSuffix: 
+      StatValue: 5
+      Icon: {fileID: 21300000, guid: 51f029409c088bf4c85e49789486a3f2, type: 3}
+      EffectTint: {r: 0.86, g: 0.45, b: 1, a: 1}

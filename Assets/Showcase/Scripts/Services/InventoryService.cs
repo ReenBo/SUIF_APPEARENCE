@@ -2,83 +2,120 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using global::R3;
+using SUIF.API;
+using SUIF.Common;
 using SUIF.Showcase.Contracts;
 using SUIF.Showcase.Data;
+using UnityEngine;
 
 namespace SUIF.Showcase.Services
 {
-    public interface IInventoryService : IShowcasePreloadable, IDisposable
+    public interface IInventoryService : IShowcaseModuleService, IDisposable
     {
-        InventoryItemDto[] Items { get; }
+        int ItemCount { get; }
+        Material SharedIconMaterial { get; }
         ReadOnlyReactiveProperty<InventoryViewDto> State { get; }
+        InventoryItemDto GetItem(int index);
+        bool TryGetItemById(string id, out InventoryItemDto item);
         void SelectSlot(int index);
         InventoryItemDto GetCurrentItem();
     }
 
     public sealed class InventoryService : IInventoryService
     {
-        private readonly ShowcaseInventoryCatalog _catalog;
+        private readonly ScopedCatalogHandle<ShowcaseInventoryCatalog, InventoryCatalogDto> _catalogHandle;
         private readonly ReactiveProperty<InventoryViewDto> _state;
 
-        private InventoryItemDto[] _items;
-        private float _totalWeightKg;
-        private bool _preloaded;
+        private InventoryCatalogDto _catalog;
 
-        public InventoryItemDto[] Items => _items;
+        public bool IsLoaded => _catalogHandle.IsLoaded;
+        public int ItemCount => _catalog.Items != null ? _catalog.Items.Count : 0;
+        public Material SharedIconMaterial => _catalog.SharedIconMaterial;
         public ReadOnlyReactiveProperty<InventoryViewDto> State => _state;
 
-        public InventoryService(ShowcaseInventoryCatalog catalog = null)
+        public InventoryService(IDataProvider dataProvider)
         {
-            _catalog = catalog;
-            _items = Array.Empty<InventoryItemDto>();
+            _catalogHandle = new ScopedCatalogHandle<ShowcaseInventoryCatalog, InventoryCatalogDto>(
+                dataProvider,
+                ShowcaseDataKeys.InventoryCatalog,
+                DataRetentionMode.RetainAsset);
+
             _state = new ReactiveProperty<InventoryViewDto>(new InventoryViewDto(0, 0f));
-            EnsureLoaded();
         }
 
-        public UniTask PreloadAsync(CancellationToken ct = default)
+        public UniTask AcquireAsync(CancellationToken ct = default)
         {
-            ct.ThrowIfCancellationRequested();
-            EnsureLoaded();
-            return UniTask.CompletedTask;
+            return _catalogHandle.AcquireAsync(OnCatalogLoaded, ct);
+        }
+
+        public void Release()
+        {
+            _catalogHandle.Release(OnCatalogUnloaded);
+        }
+
+        public InventoryItemDto GetItem(int index)
+        {
+            if (_catalog.Items == null || index < 0 || index >= _catalog.Items.Count)
+            {
+                return default;
+            }
+
+            return _catalog.Items[index];
+        }
+
+        public bool TryGetItemById(string id, out InventoryItemDto item)
+        {
+            if (_catalog.Items != null)
+            {
+                return _catalog.Items.TryGet(id, out item);
+            }
+
+            item = default;
+            return false;
         }
 
         public void SelectSlot(int index)
         {
-            EnsureLoaded();
-            if (index >= 0 && index < _items.Length)
+            int count = ItemCount;
+            if (index >= 0 && index < count)
             {
-                _state.Value = new InventoryViewDto(index, _totalWeightKg);
+                _state.Value = new InventoryViewDto(index, _catalog.TotalWeightKg);
             }
         }
 
         public InventoryItemDto GetCurrentItem()
         {
-            EnsureLoaded();
-            return _items[_state.Value.SelectedIndex % _items.Length];
+            int count = ItemCount;
+            if (count == 0)
+            {
+                return default;
+            }
+
+            int index = _state.Value.SelectedIndex % count;
+            if (index < 0)
+            {
+                index += count;
+            }
+
+            return _catalog.Items[index];
         }
 
-        private void EnsureLoaded()
+        private void OnCatalogLoaded(InventoryCatalogDto catalog)
         {
-            if (_preloaded)
-            {
-                return;
-            }
+            _catalog = catalog;
+            int selected = ItemCount > 0 ? Math.Clamp(_state.Value.SelectedIndex, 0, ItemCount - 1) : 0;
+            _state.Value = new InventoryViewDto(selected, catalog.TotalWeightKg);
+        }
 
-            _items = _catalog != null ? _catalog.CreateItems() : ShowcaseInventoryCatalog.CreateDefaultItems();
-
-            float sum = 0f;
-            for (int i = 0; i < _items.Length; i++)
-            {
-                sum += _items[i].WeightKg;
-            }
-
-            _totalWeightKg = sum;
-            _preloaded = true;
-            _state.Value = new InventoryViewDto(0, _totalWeightKg);
+        private void OnCatalogUnloaded()
+        {
+            _catalog = default;
         }
 
         public void Dispose()
         {
+            _catalogHandle.Dispose();
+            _catalog = default;
             _state.Dispose();
         }
     }

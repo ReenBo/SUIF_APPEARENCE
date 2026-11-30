@@ -4,19 +4,14 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using SUIF.API;
-using SUIF.Binding;
 using SUIF.Showcase.Contracts;
+using SUIF.Showcase.Data;
 using SUIF.Showcase.Formatting;
 using SUIF.Showcase.Frame;
 using SUIF.Showcase.Hub;
 using SUIF.Showcase.Services;
 using SUIF.Showcase.Tahoe;
-using SUIF.Showcase.Windows.Counter;
-using SUIF.Showcase.Windows.Inventory;
-using SUIF.Showcase.Windows.Lifecycle;
 using SUIF.Showcase.Windows.Modals;
-using SUIF.Showcase.Windows.RecycledList;
-using SUIF.Showcase.Windows.ThemeMatrix;
 
 namespace SUIF.Showcase.Tests
 {
@@ -24,22 +19,35 @@ namespace SUIF.Showcase.Tests
     public sealed class ShowcaseHubAndTahoeTests
     {
         private MockHubFlow _flow;
+        private InMemoryTestDataProvider _dataProvider;
         private ShowcaseTextFormatter _formatter;
-        private HubNavigationService _hubNavigation;
         private CounterService _counterService;
         private LifecycleMonitorService _lifecycleService;
         private InventoryService _inventoryService;
+        private RecycledListService _recycledListService;
+        private ModalStateService _modalService;
+        private HubNavigationService _hubNavigation;
         private TahoeDesktopService _tahoeService;
 
         [SetUp]
         public void SetUp()
         {
             _flow = new MockHubFlow();
-            _formatter = new ShowcaseTextFormatter();
-            _hubNavigation = new HubNavigationService(_flow);
-            _counterService = new CounterService();
-            _lifecycleService = new LifecycleMonitorService();
-            _inventoryService = new InventoryService();
+            _dataProvider = InMemoryTestDataProvider.CreateFromProjectAssets();
+            _formatter = new ShowcaseTextFormatter(_dataProvider);
+            _formatter.PreloadAsync().GetAwaiter().GetResult();
+            _counterService = new CounterService(_dataProvider);
+            _lifecycleService = new LifecycleMonitorService(_dataProvider);
+            _inventoryService = new InventoryService(_dataProvider);
+            _recycledListService = new RecycledListService(_dataProvider);
+            _modalService = new ModalStateService(_dataProvider);
+            _hubNavigation = new HubNavigationService(
+                _flow,
+                _lifecycleService,
+                _counterService,
+                _inventoryService,
+                _recycledListService,
+                _modalService);
             _tahoeService = new TahoeDesktopService(_counterService);
         }
 
@@ -47,10 +55,14 @@ namespace SUIF.Showcase.Tests
         public void TearDown()
         {
             _tahoeService.Dispose();
+            _hubNavigation.Dispose();
+            _modalService.Dispose();
+            _recycledListService.Dispose();
             _inventoryService.Dispose();
             _lifecycleService.Dispose();
             _counterService.Dispose();
-            _hubNavigation.Dispose();
+            _formatter.Dispose();
+            _dataProvider.Dispose();
         }
 
         [Test]
@@ -72,15 +84,21 @@ namespace SUIF.Showcase.Tests
         }
 
         [Test]
-        public void HubNavigation_OpenMacOSTahoe_SwitchesScreenAndReturns()
+        public void HubNavigation_OpenMacOSTahoe_AcquiresAndReleasesModuleLeases()
         {
+            Assert.That(_inventoryService.IsLoaded, Is.False);
+
             _hubNavigation.OpenStyleAsync(HubStyleType.MacOSTahoe).GetAwaiter().GetResult();
             Assert.That(_hubNavigation.ActiveScreen.CurrentValue, Is.EqualTo(HubScreenId.MacOSTahoe));
             Assert.That(_flow.OpenedTypes, Contains.Item(typeof(MacOSTahoeView)));
+            Assert.That(_inventoryService.IsLoaded, Is.True);
+            Assert.That(_dataProvider.GetRefCount(ShowcaseDataKeys.InventoryCatalog), Is.EqualTo(1));
 
             _hubNavigation.ReturnToHubAsync().GetAwaiter().GetResult();
             Assert.That(_hubNavigation.ActiveScreen.CurrentValue, Is.EqualTo(HubScreenId.Hub));
             Assert.That(_flow.ClosedTypes, Contains.Item(typeof(MacOSTahoeView)));
+            Assert.That(_inventoryService.IsLoaded, Is.False);
+            Assert.That(_dataProvider.GetRefCount(ShowcaseDataKeys.InventoryCatalog), Is.EqualTo(0));
         }
 
         [Test]
@@ -148,6 +166,10 @@ namespace SUIF.Showcase.Tests
         [Test]
         public void MacOSTahoeViewModel_ForwardsCommandsToServices()
         {
+            _counterService.AcquireAsync().GetAwaiter().GetResult();
+            _lifecycleService.AcquireAsync().GetAwaiter().GetResult();
+            _inventoryService.AcquireAsync().GetAwaiter().GetResult();
+
             using var vm = new MacOSTahoeViewModel(
                 _tahoeService,
                 _hubNavigation,

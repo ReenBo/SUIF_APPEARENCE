@@ -66,7 +66,12 @@
   - Baked pre-populated single-atlas `Dynamic` `SDFAA` fonts (`Inter-Regular SDF.asset`, `JetBrainsMono-Regular SDF.asset`, `1024x1024`, `pad=6`, `multiAtlas=false`) and rendered all emblems/icons via zero-texture `Painter2D` / `MeshGenerationContext.Allocate` (`0` OS fallback atlases).
   - Implemented 1-Draw-Call `HubBackdropEffect` (4 soft radial glow orbs, 64px architectural grid, 48 interactive particles + constellation filaments) and out-of-phase squircle card levitation/hover/punch motion via `IVisualElementScheduledItem` (`1–4 DC` on Hub).
   - Implemented `MacOSTahoeView` with 7 draggable floating windows reusing existing DI Domain Services, 4 Tahoe theme tokens (`Dark`, `White`, `Indigo`, `Crimson`), `Open All` / `Run Benchmark` / `Close All`, and `21/21` passing EditMode tests.
-- [ ] **Next**: Review and commit/merge `feature/welcome-hub-launcher` into `develop`.
+- [/] **[feature/addressables-so-dto-system]** -> **[x]**: Implemented full `DTO -> ServiceProvider -> Model -> View` system across `com.reenbo.suif`, `SUIF_APPEARENCE`, and `.agents`:
+  - Added `IDataProvider`, `IDataLease<TDto>`, `IDtoSource<TDto>`, `ReadOnlyCatalogCache<TKey, TDto>`, and ref-counted `AddressablesDataProvider` in `com.reenbo.suif` (`feature/addressables-so-dto-system`).
+  - Replaced hardcoded data across all Showcase modules with 8 Addressables `ScriptableObject` catalogs (`[SerializeField] Dictionary`) in `UI_Data_Bootstrap` and `UI_Data_Modules` (`Pack Together`), plus `ShowcaseInventoryIcons.spriteatlasv2` and URP UITK ShaderGraph `ShowcaseInventoryIcon.mat`.
+  - Migrated all Services, `ShowcaseTextFormatter`, ViewModels, and Views (`InventoryWindowView`, `ModalDialogView`, `RecycledListWindowView`, `MacOSTahoeView`) to ref-counted DTO leases (`23/23` EditMode tests, PlayMode RefCount `0 -> 1 -> 0` + `game_view` verified).
+  - Evolved `.agents` (`2892b2b`) with `rules/suif-addressables-dto.md`, updated `rules/unity-cli-standard.md`, and `subagents/code-reviewer.md`.
+- [ ] **Next**: Merge `feature/addressables-so-dto-system` into `develop` across `SUIF` and `SUIF_APPEARENCE`.
 
 ---
 

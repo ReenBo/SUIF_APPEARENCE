@@ -4,6 +4,7 @@ using SUIF.Controls;
 using SUIF.R3.Base;
 using SUIF.R3.Extensions;
 using SUIF.Showcase.Contracts;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace SUIF.Showcase.Windows.Inventory
@@ -14,6 +15,7 @@ namespace SUIF.Showcase.Windows.Inventory
         private const string SelectedClass = "is-selected";
 
         [UQuery("inventory-slots-container")] private VisualElement _slotsContainer;
+        [UQuery("inventory-inspector-icon")] private VisualElement _inspectorIcon;
         [UQuery("inventory-inspector-name")] private Label _inspectorName;
         [UQuery("inventory-inspector-rarity")] private Label _inspectorRarity;
         [UQuery("inventory-inspector-power")] private Label _inspectorPower;
@@ -27,6 +29,7 @@ namespace SUIF.Showcase.Windows.Inventory
         private FixedTextSlot _inspectorDescSlot;
         private FixedElementPool<Button> _slotPool;
         private int _lastSelectedIndex = -1;
+        private int _renderedItemCount = -1;
 
         public InventoryWindowView(VisualElement root) : base(root)
         {
@@ -42,24 +45,26 @@ namespace SUIF.Showcase.Windows.Inventory
             _inspectorPowerSlot = Binder.FixedSlot(_inspectorPower, 16);
             _inspectorDescSlot = Binder.FixedSlot(_inspectorDesc, 96);
 
-            if (_slotsContainer != null)
-            {
-                _slotsContainer.Clear();
-                var items = ViewModel.Items;
-                _slotPool = new FixedElementPool<Button>(_slotsContainer, items.Length, CreateInventorySlot);
-                AddDisposable(_slotPool);
-                _slotPool.Render(items.Length, this, static (slot, index, view) => view.BindInventorySlot(slot, index));
-            }
+            RebuildOrRefreshSlots();
+        }
+
+        public override void Show()
+        {
+            base.Show();
+            RebuildOrRefreshSlots();
+            RenderData(ViewModel.State.CurrentValue);
         }
 
         protected override void RenderData(InventoryViewDto dto)
         {
             var formatter = ViewModel.Formatter;
             var item = ViewModel.GetCurrentItem();
-            _inspectorNameSlot?.SetWritten(item.Code, formatter.InventoryName);
-            _inspectorRaritySlot?.SetWritten(item.Rarity, formatter.InventoryRarityBadge);
+            _inspectorNameSlot?.SetText(item.Name);
+            _inspectorRaritySlot?.SetText(item.RarityBadge);
             _inspectorPowerSlot?.SetWritten(item, formatter.InventoryStat);
-            _inspectorDescSlot?.SetWritten(item.Code, formatter.InventoryDescription);
+            _inspectorDescSlot?.SetText(item.Description);
+
+            ApplyIcon(_inspectorIcon, item.Icon, item.EffectTint, ViewModel.SharedIconMaterial);
 
             if (_slotPool != null && _lastSelectedIndex != dto.SelectedIndex)
             {
@@ -77,6 +82,32 @@ namespace SUIF.Showcase.Windows.Inventory
             }
         }
 
+        private void RebuildOrRefreshSlots()
+        {
+            if (_slotsContainer == null)
+            {
+                return;
+            }
+
+            int itemCount = ViewModel.ItemCount;
+            if (itemCount <= 0)
+            {
+                return;
+            }
+
+            if (_slotPool == null || _renderedItemCount != itemCount)
+            {
+                _slotPool?.Dispose();
+                _slotsContainer.Clear();
+                _slotPool = new FixedElementPool<Button>(_slotsContainer, itemCount, CreateInventorySlot);
+                AddDisposable(_slotPool);
+                _renderedItemCount = itemCount;
+                _lastSelectedIndex = -1;
+            }
+
+            _slotPool.Render(itemCount, this, static (slot, index, view) => view.BindInventorySlot(slot, index));
+        }
+
         private Button CreateInventorySlot(int index)
         {
             var slot = new Button(() => ViewModel.SelectSlot(index));
@@ -90,12 +121,25 @@ namespace SUIF.Showcase.Windows.Inventory
             header.Add(codeLabel);
             header.Add(weightLabel);
 
+            var body = new VisualElement();
+            body.AddToClassList("fui-inventory-slot__body");
+
+            var icon = new VisualElement { pickingMode = PickingMode.Ignore };
+            icon.AddToClassList("fui-inventory-slot__icon");
+
+            var meta = new VisualElement { pickingMode = PickingMode.Ignore };
+            meta.AddToClassList("fui-inventory-slot__meta");
+
             var nameLabel = CreateSlotLabel(24, "fui-inventory-slot__name");
             var typeLabel = CreateSlotLabel(14, "fui-inventory-slot__type");
+            meta.Add(nameLabel);
+            meta.Add(typeLabel);
+
+            body.Add(icon);
+            body.Add(meta);
 
             slot.Add(header);
-            slot.Add(nameLabel);
-            slot.Add(typeLabel);
+            slot.Add(body);
 
             return slot;
         }
@@ -111,12 +155,41 @@ namespace SUIF.Showcase.Windows.Inventory
         private void BindInventorySlot(Button slot, int index)
         {
             var formatter = ViewModel.Formatter;
-            var item = ViewModel.Items[index];
+            var item = ViewModel.GetItem(index);
             var header = slot[0];
-            ((FixedSlotLabel)header[0]).SetFixedWritten(item.Code, formatter.InventoryCode);
+            ((FixedSlotLabel)header[0]).SetFixedText(item.DisplayCode);
             ((FixedSlotLabel)header[1]).SetFixedWritten(item.WeightKg, formatter.InventoryWeight);
-            ((FixedSlotLabel)slot[1]).SetFixedWritten(item.Code, formatter.InventoryName);
-            ((FixedSlotLabel)slot[2]).SetFixedWritten(item.Category, formatter.InventoryCategory);
+
+            var body = slot[1];
+            ApplyIcon(body[0], item.Icon, item.EffectTint, ViewModel.SharedIconMaterial);
+
+            var meta = body[1];
+            ((FixedSlotLabel)meta[0]).SetFixedText(item.Name);
+            ((FixedSlotLabel)meta[1]).SetFixedText(item.Category);
+        }
+
+        private static void ApplyIcon(VisualElement element, Sprite sprite, Color tint, Material sharedMaterial)
+        {
+            if (element == null)
+            {
+                return;
+            }
+
+            if (sharedMaterial != null)
+            {
+                element.style.unityMaterial = sharedMaterial;
+            }
+
+            if (sprite != null)
+            {
+                element.style.backgroundImage = Background.FromSprite(sprite);
+                element.style.unityBackgroundImageTintColor = tint;
+            }
+            else
+            {
+                element.style.backgroundImage = StyleKeyword.Null;
+                element.style.unityBackgroundImageTintColor = StyleKeyword.Null;
+            }
         }
     }
 }

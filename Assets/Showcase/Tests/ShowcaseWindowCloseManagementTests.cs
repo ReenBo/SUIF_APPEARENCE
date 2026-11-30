@@ -21,6 +21,8 @@ namespace SUIF.Showcase.Tests
     public sealed class ShowcaseWindowCloseManagementTests
     {
         private MockUIFlow _flow;
+        private InMemoryTestDataProvider _dataProvider;
+        private ShowcaseTextFormatter _formatter;
         private ShowcaseThemeService _themeService;
         private ShowcaseFrameViewModel _viewModel;
 
@@ -28,8 +30,11 @@ namespace SUIF.Showcase.Tests
         public void SetUp()
         {
             _flow = new MockUIFlow();
+            _dataProvider = InMemoryTestDataProvider.CreateFromProjectAssets();
+            _formatter = new ShowcaseTextFormatter(_dataProvider);
+            _formatter.PreloadAsync().GetAwaiter().GetResult();
             _themeService = new ShowcaseThemeService();
-            _viewModel = new ShowcaseFrameViewModel(_flow, _themeService, new ShowcaseTextFormatter());
+            _viewModel = new ShowcaseFrameViewModel(_flow, _themeService, _formatter);
         }
 
         [TearDown]
@@ -37,6 +42,8 @@ namespace SUIF.Showcase.Tests
         {
             _viewModel.Dispose();
             _themeService.Dispose();
+            _formatter.Dispose();
+            _dataProvider.Dispose();
         }
 
         [Test]

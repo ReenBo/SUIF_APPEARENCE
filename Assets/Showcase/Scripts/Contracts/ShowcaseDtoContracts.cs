@@ -1,3 +1,6 @@
+using SUIF.Common;
+using UnityEngine;
+
 namespace SUIF.Showcase.Contracts
 {
     public enum ShowcaseThemeId : byte
@@ -89,6 +92,7 @@ namespace SUIF.Showcase.Contracts
         public readonly int Centisecond;
         public readonly LifecycleStageId Stage;
         public readonly bool IsInitialBootEntry;
+        public readonly string Message;
 
         public LifecycleLogEntryDto(
             int hour,
@@ -96,6 +100,7 @@ namespace SUIF.Showcase.Contracts
             int second,
             int centisecond,
             LifecycleStageId stage,
+            string message,
             bool isInitialBootEntry = false)
         {
             Hour = hour;
@@ -103,6 +108,7 @@ namespace SUIF.Showcase.Contracts
             Second = second;
             Centisecond = centisecond;
             Stage = stage;
+            Message = message;
             IsInitialBootEntry = isInitialBootEntry;
         }
     }
@@ -119,6 +125,23 @@ namespace SUIF.Showcase.Contracts
         }
     }
 
+    public readonly struct LifecycleCatalogDto
+    {
+        public readonly int MaxLogs;
+        public readonly LifecycleLogEntryDto[] InitialLogs;
+        public readonly ReadOnlyCatalogCache<LifecycleStageId, string> TransitionMessages;
+
+        public LifecycleCatalogDto(
+            int maxLogs,
+            LifecycleLogEntryDto[] initialLogs,
+            ReadOnlyCatalogCache<LifecycleStageId, string> transitionMessages)
+        {
+            MaxLogs = maxLogs;
+            InitialLogs = initialLogs;
+            TransitionMessages = transitionMessages;
+        }
+    }
+
     public readonly struct CounterViewDto
     {
         public readonly int CurrentValue;
@@ -128,6 +151,22 @@ namespace SUIF.Showcase.Contracts
         {
             CurrentValue = currentValue;
             HistoryCount = historyCount;
+        }
+    }
+
+    public readonly struct CounterCatalogDto
+    {
+        public readonly int InitialValue;
+        public readonly int MaxHistory;
+        public readonly int[] InitialHistory;
+        public readonly string ValueFormat;
+
+        public CounterCatalogDto(int initialValue, int maxHistory, int[] initialHistory, string valueFormat)
+        {
+            InitialValue = initialValue;
+            MaxHistory = maxHistory;
+            InitialHistory = initialHistory;
+            ValueFormat = valueFormat;
         }
     }
 
@@ -160,96 +199,139 @@ namespace SUIF.Showcase.Contracts
         }
     }
 
-    public enum ModalPresetId : byte
+    public readonly struct RecycledListCatalogDto
     {
-        PopupIntercept,
-        MemoryPurge,
-        OverlayPriority
+        public readonly int DefaultNodeCount;
+        public readonly int SlotsPerPage;
+        public readonly uint BaseAddress;
+        public readonly float BaseLatencyMs;
+        public readonly float LatencyStepMs;
+        public readonly string HotSwapLabel;
+        public readonly string RecycledLabel;
+        public readonly string NodePoolPrefix;
+        public readonly string AddressPrefix;
+
+        public RecycledListCatalogDto(
+            int defaultNodeCount,
+            int slotsPerPage,
+            uint baseAddress,
+            float baseLatencyMs,
+            float latencyStepMs,
+            string hotSwapLabel,
+            string recycledLabel,
+            string nodePoolPrefix,
+            string addressPrefix)
+        {
+            DefaultNodeCount = defaultNodeCount;
+            SlotsPerPage = slotsPerPage;
+            BaseAddress = baseAddress;
+            BaseLatencyMs = baseLatencyMs;
+            LatencyStepMs = latencyStepMs;
+            HotSwapLabel = hotSwapLabel;
+            RecycledLabel = recycledLabel;
+            NodePoolPrefix = nodePoolPrefix;
+            AddressPrefix = addressPrefix;
+        }
+    }
+
+    public readonly struct ModalPresetDto
+    {
+        public readonly string Id;
+        public readonly string Title;
+        public readonly string Body;
+
+        public ModalPresetDto(string id, string title, string body)
+        {
+            Id = id;
+            Title = title;
+            Body = body;
+        }
+    }
+
+    public readonly struct ModalsCatalogDto
+    {
+        public readonly string DepthPrefix;
+        public readonly ReadOnlyCatalogCache<string, ModalPresetDto> Presets;
+
+        public ModalsCatalogDto(string depthPrefix, ReadOnlyCatalogCache<string, ModalPresetDto> presets)
+        {
+            DepthPrefix = depthPrefix;
+            Presets = presets;
+        }
     }
 
     public readonly struct ModalViewDto
     {
         public readonly int Depth;
-        public readonly ModalPresetId Preset;
+        public readonly int PresetIndex;
+        public readonly ModalPresetDto ActivePreset;
 
-        public ModalViewDto(int depth, ModalPresetId preset)
+        public ModalViewDto(int depth, int presetIndex, ModalPresetDto activePreset)
         {
             Depth = depth;
-            Preset = preset;
+            PresetIndex = presetIndex;
+            ActivePreset = activePreset;
         }
-    }
-
-    public enum InventoryItemCode : byte
-    {
-        Cyb01,
-        Opt02,
-        Deck03,
-        Mod04,
-        Stim05,
-        Arm06,
-        Emp07,
-        Key08
-    }
-
-    public enum InventoryItemCategory : byte
-    {
-        Cyberware,
-        Optics,
-        Cyberdeck,
-        Chipware,
-        Consumable,
-        Armor,
-        Ordnance,
-        KeyItem
-    }
-
-    public enum InventoryRarity : byte
-    {
-        Common,
-        Rare,
-        Tactical,
-        Heavy,
-        Encrypted,
-        SpecOps,
-        Legendary,
-        Iconic
-    }
-
-    public enum InventoryStatKind : byte
-    {
-        Dps,
-        Zoom,
-        Ram,
-        TickBonusPercent,
-        HealPercent,
-        Armor,
-        Emp,
-        ClearanceLevel
     }
 
     public readonly struct InventoryItemDto
     {
-        public readonly InventoryItemCode Code;
-        public readonly InventoryItemCategory Category;
+        public readonly string Id;
+        public readonly string DisplayCode;
+        public readonly string Name;
+        public readonly string Category;
+        public readonly string Description;
         public readonly float WeightKg;
-        public readonly InventoryRarity Rarity;
-        public readonly InventoryStatKind StatKind;
+        public readonly string RarityBadge;
+        public readonly string StatPrefix;
+        public readonly string StatSuffix;
         public readonly int StatValue;
+        public readonly Sprite Icon;
+        public readonly Color EffectTint;
 
         public InventoryItemDto(
-            InventoryItemCode code,
-            InventoryItemCategory category,
+            string id,
+            string displayCode,
+            string name,
+            string category,
+            string description,
             float weightKg,
-            InventoryRarity rarity,
-            InventoryStatKind statKind,
-            int statValue)
+            string rarityBadge,
+            string statPrefix,
+            string statSuffix,
+            int statValue,
+            Sprite icon,
+            Color effectTint)
         {
-            Code = code;
+            Id = id;
+            DisplayCode = displayCode;
+            Name = name;
             Category = category;
+            Description = description;
             WeightKg = weightKg;
-            Rarity = rarity;
-            StatKind = statKind;
+            RarityBadge = rarityBadge;
+            StatPrefix = statPrefix;
+            StatSuffix = statSuffix;
             StatValue = statValue;
+            Icon = icon;
+            EffectTint = effectTint;
+        }
+    }
+
+    public readonly struct InventoryCatalogDto
+    {
+        public readonly ReadOnlyCatalogCache<string, InventoryItemDto> Items;
+        public readonly Material SharedIconMaterial;
+        public readonly float TotalWeightKg;
+
+        public InventoryCatalogDto(
+            ReadOnlyCatalogCache<string, InventoryItemDto> items,
+            Material sharedIconMaterial,
+            float totalWeightKg)
+        {
+            Items = items;
+            SharedIconMaterial = sharedIconMaterial;
+            TotalWeightKg = totalWeightKg;
         }
     }
 
@@ -331,6 +413,162 @@ namespace SUIF.Showcase.Contracts
         }
     }
 
+    public readonly struct HubCatalogDto
+    {
+        public readonly ReadOnlyCatalogCache<FutureSlotId, string> FutureSlotMessages;
+
+        public HubCatalogDto(ReadOnlyCatalogCache<FutureSlotId, string> futureSlotMessages)
+        {
+            FutureSlotMessages = futureSlotMessages;
+        }
+    }
+
+    public readonly struct FrameModuleMetaDto
+    {
+        public readonly ShowcaseModuleId ModuleId;
+        public readonly int NavNumber;
+        public readonly string Title;
+        public readonly string BaseReadout;
+        public readonly string ViewportSubBadge;
+        public readonly string FooterWindowName;
+
+        public FrameModuleMetaDto(
+            ShowcaseModuleId moduleId,
+            int navNumber,
+            string title,
+            string baseReadout,
+            string viewportSubBadge,
+            string footerWindowName)
+        {
+            ModuleId = moduleId;
+            NavNumber = navNumber;
+            Title = title;
+            BaseReadout = baseReadout;
+            ViewportSubBadge = viewportSubBadge;
+            FooterWindowName = footerWindowName;
+        }
+    }
+
+    public readonly struct FrameThemeDto
+    {
+        public readonly ShowcaseThemeId ThemeId;
+        public readonly string CssClass;
+        public readonly string DisplayName;
+
+        public FrameThemeDto(ShowcaseThemeId themeId, string cssClass, string displayName)
+        {
+            ThemeId = themeId;
+            CssClass = cssClass;
+            DisplayName = displayName;
+        }
+    }
+
+    public readonly struct FrameCopyDto
+    {
+        public readonly string OpenStateText;
+        public readonly string ClosedStateText;
+        public readonly string CloseModalHint;
+        public readonly string CloseWindowHint;
+        public readonly string ModalMountedTelemetry;
+        public readonly string ModalStandbyTelemetry;
+        public readonly string LayerTagPrefix;
+        public readonly string LayerBaseModalSuffix;
+        public readonly string LayerBaseSuffix;
+        public readonly string ViewportIdPrefix;
+        public readonly string StandbyCoordsText;
+        public readonly string ActiveCoordsText;
+        public readonly string OverlayCoordsBasePrefix;
+        public readonly string OverlayCoordsSuffix;
+        public readonly string FooterOpenedPrefix;
+        public readonly string FooterClosedText;
+        public readonly string FooterModalMountedText;
+        public readonly string FooterModalUnmountedText;
+        public readonly string FooterBenchmarkRunningText;
+        public readonly string FooterBenchmarkDoneText;
+        public readonly string FooterReadyText;
+        public readonly string BenchmarkActiveText;
+        public readonly string BenchmarkIdleText;
+        public readonly string[] SpinnerGlyphs;
+        public readonly string LoadingPreloadingPrefix;
+        public readonly string LoadingCompletedPrefix;
+        public readonly string LoadingStandbyPrefix;
+
+        public FrameCopyDto(
+            string openStateText,
+            string closedStateText,
+            string closeModalHint,
+            string closeWindowHint,
+            string modalMountedTelemetry,
+            string modalStandbyTelemetry,
+            string layerTagPrefix,
+            string layerBaseModalSuffix,
+            string layerBaseSuffix,
+            string viewportIdPrefix,
+            string standbyCoordsText,
+            string activeCoordsText,
+            string overlayCoordsBasePrefix,
+            string overlayCoordsSuffix,
+            string footerOpenedPrefix,
+            string footerClosedText,
+            string footerModalMountedText,
+            string footerModalUnmountedText,
+            string footerBenchmarkRunningText,
+            string footerBenchmarkDoneText,
+            string footerReadyText,
+            string benchmarkActiveText,
+            string benchmarkIdleText,
+            string[] spinnerGlyphs,
+            string loadingPreloadingPrefix,
+            string loadingCompletedPrefix,
+            string loadingStandbyPrefix)
+        {
+            OpenStateText = openStateText;
+            ClosedStateText = closedStateText;
+            CloseModalHint = closeModalHint;
+            CloseWindowHint = closeWindowHint;
+            ModalMountedTelemetry = modalMountedTelemetry;
+            ModalStandbyTelemetry = modalStandbyTelemetry;
+            LayerTagPrefix = layerTagPrefix;
+            LayerBaseModalSuffix = layerBaseModalSuffix;
+            LayerBaseSuffix = layerBaseSuffix;
+            ViewportIdPrefix = viewportIdPrefix;
+            StandbyCoordsText = standbyCoordsText;
+            ActiveCoordsText = activeCoordsText;
+            OverlayCoordsBasePrefix = overlayCoordsBasePrefix;
+            OverlayCoordsSuffix = overlayCoordsSuffix;
+            FooterOpenedPrefix = footerOpenedPrefix;
+            FooterClosedText = footerClosedText;
+            FooterModalMountedText = footerModalMountedText;
+            FooterModalUnmountedText = footerModalUnmountedText;
+            FooterBenchmarkRunningText = footerBenchmarkRunningText;
+            FooterBenchmarkDoneText = footerBenchmarkDoneText;
+            FooterReadyText = footerReadyText;
+            BenchmarkActiveText = benchmarkActiveText;
+            BenchmarkIdleText = benchmarkIdleText;
+            SpinnerGlyphs = spinnerGlyphs;
+            LoadingPreloadingPrefix = loadingPreloadingPrefix;
+            LoadingCompletedPrefix = loadingCompletedPrefix;
+            LoadingStandbyPrefix = loadingStandbyPrefix;
+        }
+    }
+
+    public readonly struct FrameCatalogDto
+    {
+        public readonly ReadOnlyCatalogCache<ShowcaseModuleId, FrameModuleMetaDto> Modules;
+        public readonly ReadOnlyCatalogCache<ShowcaseThemeId, FrameThemeDto> Themes;
+        public readonly FrameCopyDto Copy;
+
+        public FrameCatalogDto(
+            ReadOnlyCatalogCache<ShowcaseModuleId, FrameModuleMetaDto> modules,
+            ReadOnlyCatalogCache<ShowcaseThemeId, FrameThemeDto> themes,
+            FrameCopyDto copy)
+        {
+            Modules = modules;
+            Themes = themes;
+            Copy = copy;
+        }
+    }
+
     public enum TahoeThemeId : byte
     {
         Dark,
@@ -348,6 +586,104 @@ namespace SUIF.Showcase.Contracts
         Inventory6 = 4,
         Inventory100 = 5,
         Themes = 6
+    }
+
+    public readonly struct TahoeThemeDto
+    {
+        public readonly TahoeThemeId ThemeId;
+        public readonly string CssClass;
+
+        public TahoeThemeDto(TahoeThemeId themeId, string cssClass)
+        {
+            ThemeId = themeId;
+            CssClass = cssClass;
+        }
+    }
+
+    public readonly struct TahoeWindowDto
+    {
+        public readonly TahoeWindowId WindowId;
+        public readonly string HeaderTitle;
+        public readonly Vector2 InitialOffset;
+        public readonly Color IconColor;
+
+        public TahoeWindowDto(TahoeWindowId windowId, string headerTitle, Vector2 initialOffset, Color iconColor)
+        {
+            WindowId = windowId;
+            HeaderTitle = headerTitle;
+            InitialOffset = initialOffset;
+            IconColor = iconColor;
+        }
+    }
+
+    public readonly struct TahoeCopyDto
+    {
+        public readonly string IdleStageHeader;
+        public readonly string OpenStagePrefix;
+        public readonly string BenchmarkRunningText;
+        public readonly string BenchmarkCompleteText;
+        public readonly Color EmptyIconColor;
+        public readonly int RecycledRowCount;
+        public readonly int Inv6SlotCount;
+        public readonly int Inv100SlotCount;
+        public readonly string Inv100TitlePrefix;
+        public readonly string Inv100SlotPrefix;
+        public readonly string Inv100QtyPrefix;
+        public readonly string[] Inv100Rarities;
+        public readonly string ListRowTitlePrefix;
+        public readonly string ListRowSlotPrefix;
+
+        public TahoeCopyDto(
+            string idleStageHeader,
+            string openStagePrefix,
+            string benchmarkRunningText,
+            string benchmarkCompleteText,
+            Color emptyIconColor,
+            int recycledRowCount,
+            int inv6SlotCount,
+            int inv100SlotCount,
+            string inv100TitlePrefix,
+            string inv100SlotPrefix,
+            string inv100QtyPrefix,
+            string[] inv100Rarities,
+            string listRowTitlePrefix,
+            string listRowSlotPrefix)
+        {
+            IdleStageHeader = idleStageHeader;
+            OpenStagePrefix = openStagePrefix;
+            BenchmarkRunningText = benchmarkRunningText;
+            BenchmarkCompleteText = benchmarkCompleteText;
+            EmptyIconColor = emptyIconColor;
+            RecycledRowCount = recycledRowCount;
+            Inv6SlotCount = inv6SlotCount;
+            Inv100SlotCount = inv100SlotCount;
+            Inv100TitlePrefix = inv100TitlePrefix;
+            Inv100SlotPrefix = inv100SlotPrefix;
+            Inv100QtyPrefix = inv100QtyPrefix;
+            Inv100Rarities = inv100Rarities;
+            ListRowTitlePrefix = listRowTitlePrefix;
+            ListRowSlotPrefix = listRowSlotPrefix;
+        }
+    }
+
+    public readonly struct TahoeCatalogDto
+    {
+        public readonly ReadOnlyCatalogCache<TahoeThemeId, TahoeThemeDto> Themes;
+        public readonly ReadOnlyCatalogCache<TahoeWindowId, TahoeWindowDto> Windows;
+        public readonly ReadOnlyCatalogCache<LifecycleStageId, string> LifecycleLabels;
+        public readonly TahoeCopyDto Copy;
+
+        public TahoeCatalogDto(
+            ReadOnlyCatalogCache<TahoeThemeId, TahoeThemeDto> themes,
+            ReadOnlyCatalogCache<TahoeWindowId, TahoeWindowDto> windows,
+            ReadOnlyCatalogCache<LifecycleStageId, string> lifecycleLabels,
+            TahoeCopyDto copy)
+        {
+            Themes = themes;
+            Windows = windows;
+            LifecycleLabels = lifecycleLabels;
+            Copy = copy;
+        }
     }
 
     public readonly struct TahoeDesktopStateDto

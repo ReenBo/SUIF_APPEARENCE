@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using SUIF.API;
+using SUIF.Common;
 using SUIF.Showcase.Contracts;
 using UnityEngine;
 
@@ -7,53 +10,57 @@ namespace SUIF.Showcase.Data
     [Serializable]
     public struct InventoryItemEntry
     {
-        public InventoryItemCode Code;
-        public InventoryItemCategory Category;
+        public string DisplayCode;
+        public string Name;
+        public string Category;
+        [TextArea(2, 4)] public string Description;
         public float WeightKg;
-        public InventoryRarity Rarity;
-        public InventoryStatKind StatKind;
+        public string RarityBadge;
+        public string StatPrefix;
+        public string StatSuffix;
         public int StatValue;
+        public Sprite Icon;
+        public Color EffectTint;
 
-        public InventoryItemDto ToDto()
+        public InventoryItemDto ToDto(string id)
         {
-            return new InventoryItemDto(Code, Category, WeightKg, Rarity, StatKind, StatValue);
+            return new InventoryItemDto(
+                id,
+                DisplayCode,
+                Name,
+                Category,
+                Description,
+                WeightKg,
+                RarityBadge,
+                StatPrefix,
+                StatSuffix,
+                StatValue,
+                Icon,
+                EffectTint);
         }
     }
 
     [CreateAssetMenu(menuName = "SUIF Showcase/Inventory Catalog", fileName = "ShowcaseInventoryCatalog")]
-    public sealed class ShowcaseInventoryCatalog : ScriptableObject
+    public sealed class ShowcaseInventoryCatalog : ScriptableObject, IDtoSource<InventoryCatalogDto>
     {
-        [SerializeField] private InventoryItemEntry[] _entries;
+        [SerializeField] private Material _sharedIconMaterial;
+        [SerializeField] private Dictionary<string, InventoryItemEntry> _entries = new();
 
-        public InventoryItemDto[] CreateItems()
+        public InventoryCatalogDto CreateDto()
         {
-            if (_entries == null || _entries.Length == 0)
+            var cache = ReadOnlyCatalogCache<string, InventoryItemDto>.FromDictionary(
+                _entries,
+                static (key, entry) => entry.ToDto(key),
+                StringComparer.Ordinal);
+
+            float totalWeight = 0f;
+            var span = cache.AsSpan();
+            for (int i = 0; i < span.Length; i++)
             {
-                return CreateDefaultItems();
+                totalWeight += span[i].WeightKg;
             }
 
-            var result = new InventoryItemDto[_entries.Length];
-            for (int i = 0; i < _entries.Length; i++)
-            {
-                result[i] = _entries[i].ToDto();
-            }
-
-            return result;
-        }
-
-        public static InventoryItemDto[] CreateDefaultItems()
-        {
-            return new InventoryItemDto[]
-            {
-                new(InventoryItemCode.Cyb01, InventoryItemCategory.Cyberware, 4.2f, InventoryRarity.Iconic, InventoryStatKind.Dps, 940),
-                new(InventoryItemCode.Opt02, InventoryItemCategory.Optics, 0.4f, InventoryRarity.SpecOps, InventoryStatKind.Zoom, 16),
-                new(InventoryItemCode.Deck03, InventoryItemCategory.Cyberdeck, 1.1f, InventoryRarity.Legendary, InventoryStatKind.Ram, 32),
-                new(InventoryItemCode.Mod04, InventoryItemCategory.Chipware, 0.1f, InventoryRarity.Rare, InventoryStatKind.TickBonusPercent, 45),
-                new(InventoryItemCode.Stim05, InventoryItemCategory.Consumable, 0.2f, InventoryRarity.Common, InventoryStatKind.HealPercent, 80),
-                new(InventoryItemCode.Arm06, InventoryItemCategory.Armor, 6.8f, InventoryRarity.Heavy, InventoryStatKind.Armor, 320),
-                new(InventoryItemCode.Emp07, InventoryItemCategory.Ordnance, 0.5f, InventoryRarity.Tactical, InventoryStatKind.Emp, 450),
-                new(InventoryItemCode.Key08, InventoryItemCategory.KeyItem, 0.0f, InventoryRarity.Encrypted, InventoryStatKind.ClearanceLevel, 5)
-            };
+            return new InventoryCatalogDto(cache, _sharedIconMaterial, totalWeight);
         }
     }
 }

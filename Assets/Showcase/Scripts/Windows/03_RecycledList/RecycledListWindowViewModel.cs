@@ -14,6 +14,7 @@ namespace SUIF.Showcase.Windows.RecycledList
 
         public IShowcaseTextFormatter Formatter { get; }
         public RecycledNodeDto[] Nodes => _listService.Nodes;
+        public RecycledListCatalogDto Catalog => _listService.Catalog;
 
         public RecycledListWindowViewModel(
             ShowcaseFrameViewModel frameViewModel,

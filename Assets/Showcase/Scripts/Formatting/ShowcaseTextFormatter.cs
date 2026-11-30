@@ -1,12 +1,30 @@
+using System;
+using System.Threading;
 using Cysharp.Text;
+using Cysharp.Threading.Tasks;
+using SUIF.API;
 using SUIF.Binding;
 using SUIF.Showcase.Contracts;
+using SUIF.Showcase.Data;
 
 namespace SUIF.Showcase.Formatting
 {
     public sealed class ShowcaseTextFormatter : IShowcaseTextFormatter
     {
-        public ShowcaseThemeId[] SupportedThemes { get; }
+        private readonly IDataProvider _dataProvider;
+
+        private IDataLease<FrameCatalogDto> _frameLease;
+        private IDataLease<HubCatalogDto> _hubLease;
+        private IDataLease<TahoeCatalogDto> _tahoeLease;
+
+        private FrameCatalogDto _frameCatalog;
+        private HubCatalogDto _hubCatalog;
+        private TahoeCatalogDto _tahoeCatalog;
+        private ShowcaseThemeId[] _supportedThemes = Array.Empty<ShowcaseThemeId>();
+        private bool _preloaded;
+
+        public ShowcaseThemeId[] SupportedThemes => _supportedThemes;
+        public TahoeCatalogDto TahoeCatalog => _tahoeCatalog;
 
         public FixedTextWriter<ShowcaseModuleId> ModuleTitle { get; }
         public FixedTextWriter<ShowcaseModuleId> ModuleBaseReadout { get; }
@@ -24,20 +42,9 @@ namespace SUIF.Showcase.Formatting
         public FixedTextWriter<LifecycleLogEntryDto> LifecycleLogEntry { get; }
         public FixedTextWriter<int> CounterValue { get; }
         public FixedTextWriter<int> RecycledNodeIndex { get; }
-        public FixedTextWriter<byte> RecycledNodePool { get; }
-        public FixedTextWriter<uint> RecycledNodeAddress { get; }
-        public FixedTextWriter<RecycledNodeStatus> RecycledNodeStatusWriter { get; }
         public FixedTextWriter<float> RecycledNodeLatency { get; }
-        public FixedTextWriter<int> ModalDepth { get; }
-        public FixedTextWriter<ModalPresetId> ModalTitle { get; }
-        public FixedTextWriter<ModalPresetId> ModalBody { get; }
-        public FixedTextWriter<InventoryItemCode> InventoryCode { get; }
-        public FixedTextWriter<InventoryItemCode> InventoryName { get; }
-        public FixedTextWriter<InventoryItemCategory> InventoryCategory { get; }
         public FixedTextWriter<float> InventoryWeight { get; }
-        public FixedTextWriter<InventoryRarity> InventoryRarityBadge { get; }
         public FixedTextWriter<InventoryItemDto> InventoryStat { get; }
-        public FixedTextWriter<InventoryItemCode> InventoryDescription { get; }
         public FixedTextWriter<int> LoadingSpinnerGlyph { get; }
         public FixedTextWriter<LoadingStateDto> LoadingStatus { get; }
         public FixedTextWriter<FutureSlotId> HubToastText { get; }
@@ -55,15 +62,9 @@ namespace SUIF.Showcase.Formatting
         public FixedTextWriter<int> TahoeListRowTitle { get; }
         public FixedTextWriter<int> TahoeListRowSlot { get; }
 
-        public ShowcaseTextFormatter()
+        public ShowcaseTextFormatter(IDataProvider dataProvider)
         {
-            SupportedThemes = new[]
-            {
-                ShowcaseThemeId.Mono,
-                ShowcaseThemeId.Cyan,
-                ShowcaseThemeId.Crimson,
-                ShowcaseThemeId.Amber
-            };
+            _dataProvider = dataProvider ?? throw new ArgumentNullException(nameof(dataProvider));
 
             ModuleTitle = WriteModuleTitle;
             ModuleBaseReadout = WriteModuleBaseReadout;
@@ -81,20 +82,9 @@ namespace SUIF.Showcase.Formatting
             LifecycleLogEntry = WriteLifecycleLogEntry;
             CounterValue = WriteCounterValue;
             RecycledNodeIndex = WriteRecycledNodeIndex;
-            RecycledNodePool = WriteRecycledNodePool;
-            RecycledNodeAddress = WriteRecycledNodeAddress;
-            RecycledNodeStatusWriter = WriteRecycledNodeStatus;
             RecycledNodeLatency = WriteRecycledNodeLatency;
-            ModalDepth = WriteModalDepth;
-            ModalTitle = WriteModalTitle;
-            ModalBody = WriteModalBody;
-            InventoryCode = WriteInventoryCode;
-            InventoryName = WriteInventoryName;
-            InventoryCategory = WriteInventoryCategory;
             InventoryWeight = WriteInventoryWeight;
-            InventoryRarityBadge = WriteInventoryRarityBadge;
             InventoryStat = WriteInventoryStat;
-            InventoryDescription = WriteInventoryDescription;
             LoadingSpinnerGlyph = WriteLoadingSpinnerGlyph;
             LoadingStatus = WriteLoadingStatus;
             HubToastText = WriteHubToastText;
@@ -113,109 +103,153 @@ namespace SUIF.Showcase.Formatting
             TahoeListRowSlot = WriteTahoeListRowSlot;
         }
 
+        public async UniTask PreloadAsync(CancellationToken ct = default)
+        {
+            if (_preloaded)
+            {
+                return;
+            }
+
+            var frameTask = _dataProvider.AcquireAsync<ShowcaseFrameCatalog, FrameCatalogDto>(
+                ShowcaseDataKeys.FrameCatalog,
+                DataRetentionMode.ReleaseSourceAfterExtract,
+                ct);
+            var hubTask = _dataProvider.AcquireAsync<ShowcaseHubCatalog, HubCatalogDto>(
+                ShowcaseDataKeys.HubCatalog,
+                DataRetentionMode.ReleaseSourceAfterExtract,
+                ct);
+            var tahoeTask = _dataProvider.AcquireAsync<ShowcaseTahoeCatalog, TahoeCatalogDto>(
+                ShowcaseDataKeys.TahoeCatalog,
+                DataRetentionMode.ReleaseSourceAfterExtract,
+                ct);
+
+            var (frameLease, hubLease, tahoeLease) = await UniTask.WhenAll(frameTask, hubTask, tahoeTask);
+
+            _frameLease = frameLease;
+            _hubLease = hubLease;
+            _tahoeLease = tahoeLease;
+
+            _frameCatalog = frameLease.Data;
+            _hubCatalog = hubLease.Data;
+            _tahoeCatalog = tahoeLease.Data;
+
+            _supportedThemes = ExtractSupportedThemes(_frameCatalog);
+            _preloaded = true;
+        }
+
+        private static ShowcaseThemeId[] ExtractSupportedThemes(FrameCatalogDto catalog)
+        {
+            if (catalog.Themes == null || catalog.Themes.Count == 0)
+            {
+                return Array.Empty<ShowcaseThemeId>();
+            }
+
+            var themes = new ShowcaseThemeId[catalog.Themes.Count];
+            var span = catalog.Themes.AsSpan();
+            for (int i = 0; i < span.Length; i++)
+            {
+                themes[i] = span[i].ThemeId;
+            }
+
+            return themes;
+        }
+
         public string GetTahoeThemeCssClass(TahoeThemeId themeId)
         {
-            return themeId switch
+            if (_tahoeCatalog.Themes != null && _tahoeCatalog.Themes.TryGet(themeId, out var theme))
             {
-                TahoeThemeId.White => "theme-tahoe-white",
-                TahoeThemeId.Indigo => "theme-tahoe-indigo",
-                TahoeThemeId.Crimson => "theme-tahoe-crimson",
-                _ => "theme-tahoe-dark"
-            };
+                return theme.CssClass ?? string.Empty;
+            }
+
+            return string.Empty;
         }
 
         public string GetThemeCssClass(ShowcaseThemeId themeId)
         {
-            return themeId switch
+            if (_frameCatalog.Themes != null && _frameCatalog.Themes.TryGet(themeId, out var theme))
             {
-                ShowcaseThemeId.Cyan => "theme-cyan",
-                ShowcaseThemeId.Crimson => "theme-crimson",
-                ShowcaseThemeId.Amber => "theme-amber",
-                _ => "theme-mono"
-            };
+                return theme.CssClass ?? string.Empty;
+            }
+
+            return string.Empty;
+        }
+
+        public int GetModuleNavNumber(ShowcaseModuleId module)
+        {
+            if (_frameCatalog.Modules != null && _frameCatalog.Modules.TryGet(module, out var meta))
+            {
+                return meta.NavNumber;
+            }
+
+            return 0;
         }
 
         public void WriteModuleTitle(ref Utf16ValueStringBuilder sb, ShowcaseModuleId module)
         {
-            sb.Append(module switch
+            if (_frameCatalog.Modules != null && _frameCatalog.Modules.TryGet(module, out var meta))
             {
-                ShowcaseModuleId.Lifecycle => "Basic Window Lifecycle",
-                ShowcaseModuleId.Counter => "MVVM & R3 Reactive Counter",
-                ShowcaseModuleId.RecycledList => "Virtualized Recycled List",
-                ShowcaseModuleId.Inventory => "INVENTORY",
-                ShowcaseModuleId.ThemeMatrix => "Dynamic Theme Switcher",
-                _ => "[ NO_ACTIVE_VIEW // IDLE ]"
-            });
+                sb.Append(meta.Title);
+            }
         }
 
         public void WriteModuleBaseReadout(ref Utf16ValueStringBuilder sb, ShowcaseModuleId module)
         {
-            sb.Append(module switch
+            if (_frameCatalog.Modules != null && _frameCatalog.Modules.TryGet(module, out var meta))
             {
-                ShowcaseModuleId.Lifecycle => "01_LIFECYCLE",
-                ShowcaseModuleId.Counter => "02_R3_MVVM",
-                ShowcaseModuleId.RecycledList => "03_RECYCLED_LIST",
-                ShowcaseModuleId.Inventory => "05_INVENTORY",
-                ShowcaseModuleId.ThemeMatrix => "06_THEME_MATRIX",
-                _ => "NONE // IDLE"
-            });
+                sb.Append(meta.BaseReadout);
+            }
         }
 
         public void WriteViewportIdBadge(ref Utf16ValueStringBuilder sb, ShowcaseModuleId module)
         {
-            int navIndex = GetModuleNavNumber(module);
-            sb.Append("VIEWPORT_0");
-            sb.Append(navIndex);
+            sb.Append(_frameCatalog.Copy.ViewportIdPrefix);
+            sb.Append(GetModuleNavNumber(module));
         }
 
         public void WriteViewportSubBadge(ref Utf16ValueStringBuilder sb, ShowcaseModuleId module)
         {
-            sb.Append(module switch
+            if (_frameCatalog.Modules != null && _frameCatalog.Modules.TryGet(module, out var meta))
             {
-                ShowcaseModuleId.Lifecycle => "// LIFECYCLE_STATE_MACHINE",
-                ShowcaseModuleId.Counter => "// REACTIVE_PROPERTY_STREAM",
-                ShowcaseModuleId.RecycledList => "// ZERO_ALLOC_SCROLL_POOL",
-                ShowcaseModuleId.Inventory => "// TACTICAL_GRID_STORAGE",
-                ShowcaseModuleId.ThemeMatrix => "// GLOBAL_SHADER_PALETTE",
-                _ => "// STANDBY_BUFFER"
-            });
+                sb.Append(meta.ViewportSubBadge);
+            }
         }
 
         public void WriteFrameOpenState(ref Utf16ValueStringBuilder sb, FrameNavigationDto dto)
         {
             bool isOpen = dto.ActiveModule != ShowcaseModuleId.Standby || dto.IsModalOpen;
-            sb.Append(isOpen ? "open" : "closed");
+            sb.Append(isOpen ? _frameCatalog.Copy.OpenStateText : _frameCatalog.Copy.ClosedStateText);
         }
 
         public void WriteCloseButtonHint(ref Utf16ValueStringBuilder sb, FrameNavigationDto dto)
         {
-            sb.Append(dto.IsModalOpen ? "CLS // OVR" : "CLS // WIN");
+            sb.Append(dto.IsModalOpen ? _frameCatalog.Copy.CloseModalHint : _frameCatalog.Copy.CloseWindowHint);
         }
 
         public void WriteModalTelemetry(ref Utf16ValueStringBuilder sb, FrameNavigationDto dto)
         {
-            sb.Append(dto.IsModalOpen ? "MOUNTED [1]" : "STANDBY [0]");
+            sb.Append(dto.IsModalOpen ? _frameCatalog.Copy.ModalMountedTelemetry : _frameCatalog.Copy.ModalStandbyTelemetry);
         }
 
         public void WriteLayerTag(ref Utf16ValueStringBuilder sb, FrameNavigationDto dto)
         {
-            int navIndex = GetModuleNavNumber(dto.ActiveModule);
-            sb.Append("LAYER_Z // ");
-            sb.Append(navIndex);
-            sb.Append(dto.IsModalOpen ? "_BASE + MODAL_999" : "_BASE_100");
+            sb.Append(_frameCatalog.Copy.LayerTagPrefix);
+            sb.Append(GetModuleNavNumber(dto.ActiveModule));
+            sb.Append(dto.IsModalOpen ? _frameCatalog.Copy.LayerBaseModalSuffix : _frameCatalog.Copy.LayerBaseSuffix);
         }
 
         public void WriteViewportCoords(ref Utf16ValueStringBuilder sb, FrameNavigationDto dto)
         {
             if (dto.IsModalOpen)
             {
-                sb.Append("BASE: ");
+                sb.Append(_frameCatalog.Copy.OverlayCoordsBasePrefix);
                 sb.Append(GetModuleNavNumber(dto.ActiveModule));
-                sb.Append(" // OVERLAY: MODALS_04");
+                sb.Append(_frameCatalog.Copy.OverlayCoordsSuffix);
                 return;
             }
 
-            sb.Append(dto.ActiveModule == ShowcaseModuleId.Standby ? "BASE_STATE: STANDBY" : "BASE_STATE: ACTIVE");
+            sb.Append(dto.ActiveModule == ShowcaseModuleId.Standby
+                ? _frameCatalog.Copy.StandbyCoordsText
+                : _frameCatalog.Copy.ActiveCoordsText);
         }
 
         public void WriteFooterStatus(ref Utf16ValueStringBuilder sb, FrameNavigationDto dto)
@@ -223,39 +257,36 @@ namespace SUIF.Showcase.Formatting
             switch (dto.LastStatus)
             {
                 case FrameActionStatus.ModuleOpened:
-                    sb.Append("OPENED // ");
-                    sb.Append(dto.ActiveModule switch
+                    sb.Append(_frameCatalog.Copy.FooterOpenedPrefix);
+                    if (_frameCatalog.Modules != null && _frameCatalog.Modules.TryGet(dto.ActiveModule, out var meta))
                     {
-                        ShowcaseModuleId.Lifecycle => "LIFECYCLE_WINDOW",
-                        ShowcaseModuleId.Counter => "COUNTER_WINDOW",
-                        ShowcaseModuleId.RecycledList => "RECYCLED_LIST_WINDOW",
-                        ShowcaseModuleId.Inventory => "INVENTORY_WINDOW",
-                        ShowcaseModuleId.ThemeMatrix => "THEME_MATRIX_WINDOW",
-                        _ => "BASE_WINDOW"
-                    });
+                        sb.Append(meta.FooterWindowName);
+                    }
                     break;
                 case FrameActionStatus.ModuleClosed:
-                    sb.Append("CLOSED // BASE_WINDOW");
+                    sb.Append(_frameCatalog.Copy.FooterClosedText);
                     break;
                 case FrameActionStatus.ModalMounted:
                 case FrameActionStatus.ModalUnmounted:
-                    sb.Append(dto.IsModalOpen ? "MOUNTED // MODAL_OVERLAY" : "UNMOUNTED // MODAL_OVERLAY");
+                    sb.Append(dto.IsModalOpen
+                        ? _frameCatalog.Copy.FooterModalMountedText
+                        : _frameCatalog.Copy.FooterModalUnmountedText);
                     break;
                 case FrameActionStatus.BenchmarkRunning:
-                    sb.Append("BENCHMARK // RECORDING");
+                    sb.Append(_frameCatalog.Copy.FooterBenchmarkRunningText);
                     break;
                 case FrameActionStatus.BenchmarkCompleted:
-                    sb.Append("BENCHMARK // COMPLETED");
+                    sb.Append(_frameCatalog.Copy.FooterBenchmarkDoneText);
                     break;
                 default:
-                    sb.Append("STATE_SYNC // READY");
+                    sb.Append(_frameCatalog.Copy.FooterReadyText);
                     break;
             }
         }
 
         public void WriteBenchmarkButtonText(ref Utf16ValueStringBuilder sb, bool isRecording)
         {
-            sb.Append(isRecording ? "TESTING..." : "RUN BENCHMARK");
+            sb.Append(isRecording ? _frameCatalog.Copy.BenchmarkActiveText : _frameCatalog.Copy.BenchmarkIdleText);
         }
 
         public void WriteTelemetryFps(ref Utf16ValueStringBuilder sb, FrameTelemetryDto dto)
@@ -285,22 +316,7 @@ namespace SUIF.Showcase.Formatting
                 AppendTwoDigits(ref sb, entry.Centisecond);
             }
             sb.Append("] ");
-
-            sb.Append(entry.Stage switch
-            {
-                LifecycleStageId.Initialize => entry.IsInitialBootEntry
-                    ? "OnInitialize() -> Memory blocks pre-warmed"
-                    : "OnInitialize() -> State transition executed",
-                LifecycleStageId.Open => entry.IsInitialBootEntry
-                    ? "OnOpen()       -> View hierarchy attached to SUIF Root"
-                    : "OnOpen() -> State transition executed",
-                LifecycleStageId.Show => entry.IsInitialBootEntry
-                    ? "OnShow()       -> Transition animation completed [ACTIVE]"
-                    : "OnShow() -> State transition executed",
-                LifecycleStageId.Hide => "OnHide() -> State transition executed",
-                LifecycleStageId.Close => "OnClose() -> State transition executed",
-                _ => "Unknown() -> State transition executed"
-            });
+            sb.Append(entry.Message);
         }
 
         public void WriteCounterValue(ref Utf16ValueStringBuilder sb, int value)
@@ -314,100 +330,9 @@ namespace SUIF.Showcase.Formatting
             sb.AppendFormat("{0:D4}", index);
         }
 
-        public void WriteRecycledNodePool(ref Utf16ValueStringBuilder sb, byte slot)
-        {
-            sb.Append("NODE_");
-            AppendTwoDigits(ref sb, slot);
-        }
-
-        public void WriteRecycledNodeAddress(ref Utf16ValueStringBuilder sb, uint address)
-        {
-            sb.Append("MEM: 0x");
-            sb.AppendFormat("{0:X6}", address);
-        }
-
-        public void WriteRecycledNodeStatus(ref Utf16ValueStringBuilder sb, RecycledNodeStatus status)
-        {
-            sb.Append(status == RecycledNodeStatus.HotSwap ? "HOT_SWAP" : "RECYCLED");
-        }
-
         public void WriteRecycledNodeLatency(ref Utf16ValueStringBuilder sb, float latencyMs)
         {
             sb.AppendFormat("{0:F2}ms", latencyMs);
-        }
-
-        public void WriteModalDepth(ref Utf16ValueStringBuilder sb, int depth)
-        {
-            sb.Append("DEPTH: ");
-            sb.Append(depth);
-        }
-
-        public void WriteModalTitle(ref Utf16ValueStringBuilder sb, ModalPresetId preset)
-        {
-            sb.Append(preset switch
-            {
-                ModalPresetId.PopupIntercept => "DANGER // POPUP_INTERCEPT",
-                ModalPresetId.MemoryPurge => "CONFIRM // MEMORY_PURGE_0x04",
-                _ => "SYSTEM_ALERT // OVERLAY_PRIORITY"
-            });
-        }
-
-        public void WriteModalBody(ref Utf16ValueStringBuilder sb, ModalPresetId preset)
-        {
-            sb.Append(preset switch
-            {
-                ModalPresetId.PopupIntercept => "This modal layer is non-destructively mounted over the active base window. Underlying reactive streams and lifecycle states remain preserved in memory.",
-                ModalPresetId.MemoryPurge => "Verify zero-allocation pool flush before unmounting active SUIF container. Modal stack isolates user input until resolved.",
-                _ => "High-priority FUI notification injected at Z-Layer 999. Base window continues rendering beneath the scanline backdrop."
-            });
-        }
-
-        public void WriteInventoryCode(ref Utf16ValueStringBuilder sb, InventoryItemCode code)
-        {
-            sb.Append(code switch
-            {
-                InventoryItemCode.Cyb01 => "CYB_01",
-                InventoryItemCode.Opt02 => "OPT_02",
-                InventoryItemCode.Deck03 => "DECK_03",
-                InventoryItemCode.Mod04 => "MOD_04",
-                InventoryItemCode.Stim05 => "STIM_05",
-                InventoryItemCode.Arm06 => "ARM_06",
-                InventoryItemCode.Emp07 => "EMP_07",
-                InventoryItemCode.Key08 => "KEY_08",
-                _ => "UNK_00"
-            });
-        }
-
-        public void WriteInventoryName(ref Utf16ValueStringBuilder sb, InventoryItemCode code)
-        {
-            sb.Append(code switch
-            {
-                InventoryItemCode.Cyb01 => "MANTIS_BLADE_MK4",
-                InventoryItemCode.Opt02 => "KIROSHI_ORACLE_V3",
-                InventoryItemCode.Deck03 => "NETWATCH_RIPPLER",
-                InventoryItemCode.Mod04 => "R3_KERNEL_BOOSTER",
-                InventoryItemCode.Stim05 => "MAXDOC_INHALER",
-                InventoryItemCode.Arm06 => "SUBDERMAL_TITANIUM",
-                InventoryItemCode.Emp07 => "VOLT_GRENADE_X",
-                InventoryItemCode.Key08 => "ARASAKA_AUTH_SHARD",
-                _ => "UNKNOWN_ITEM"
-            });
-        }
-
-        public void WriteInventoryCategory(ref Utf16ValueStringBuilder sb, InventoryItemCategory category)
-        {
-            sb.Append(category switch
-            {
-                InventoryItemCategory.Cyberware => "CYBERWARE",
-                InventoryItemCategory.Optics => "OPTICS",
-                InventoryItemCategory.Cyberdeck => "CYBERDECK",
-                InventoryItemCategory.Chipware => "CHIPWARE",
-                InventoryItemCategory.Consumable => "CONSUMABLE",
-                InventoryItemCategory.Armor => "ARMOR",
-                InventoryItemCategory.Ordnance => "ORDNANCE",
-                InventoryItemCategory.KeyItem => "KEY_ITEM",
-                _ => "MISC"
-            });
         }
 
         public void WriteInventoryWeight(ref Utf16ValueStringBuilder sb, float weightKg)
@@ -415,118 +340,142 @@ namespace SUIF.Showcase.Formatting
             sb.AppendFormat("{0:F1} KG", weightKg);
         }
 
-        public void WriteInventoryRarityBadge(ref Utf16ValueStringBuilder sb, InventoryRarity rarity)
-        {
-            sb.Append('[');
-            sb.Append(rarity switch
-            {
-                InventoryRarity.Common => "COMMON",
-                InventoryRarity.Rare => "RARE",
-                InventoryRarity.Tactical => "TACTICAL",
-                InventoryRarity.Heavy => "HEAVY",
-                InventoryRarity.Encrypted => "ENCRYPTED",
-                InventoryRarity.SpecOps => "SPEC_OPS",
-                InventoryRarity.Legendary => "LEGENDARY",
-                InventoryRarity.Iconic => "ICONIC",
-                _ => "STANDARD"
-            });
-            sb.Append(']');
-        }
-
         public void WriteInventoryStat(ref Utf16ValueStringBuilder sb, InventoryItemDto item)
         {
-            switch (item.StatKind)
-            {
-                case InventoryStatKind.Dps:
-                    sb.Append(item.StatValue);
-                    sb.Append(" DPS");
-                    break;
-                case InventoryStatKind.Zoom:
-                    sb.Append(item.StatValue);
-                    sb.Append("X ZOOM");
-                    break;
-                case InventoryStatKind.Ram:
-                    sb.Append(item.StatValue);
-                    sb.Append(" RAM");
-                    break;
-                case InventoryStatKind.TickBonusPercent:
-                    sb.Append('+');
-                    sb.Append(item.StatValue);
-                    sb.Append("% TICK");
-                    break;
-                case InventoryStatKind.HealPercent:
-                    sb.Append('+');
-                    sb.Append(item.StatValue);
-                    sb.Append("% HP");
-                    break;
-                case InventoryStatKind.Armor:
-                    sb.Append('+');
-                    sb.Append(item.StatValue);
-                    sb.Append(" ARM");
-                    break;
-                case InventoryStatKind.Emp:
-                    sb.Append(item.StatValue);
-                    sb.Append(" EMP");
-                    break;
-                case InventoryStatKind.ClearanceLevel:
-                    sb.Append("LVL_");
-                    sb.Append(item.StatValue);
-                    break;
-            }
-        }
-
-        public void WriteInventoryDescription(ref Utf16ValueStringBuilder sb, InventoryItemCode code)
-        {
-            sb.Append(code switch
-            {
-                InventoryItemCode.Cyb01 => "High-frequency thermal monowire edge with neural reflex link.",
-                InventoryItemCode.Opt02 => "Threat-highlighting FUI target reticle overlay with wall-penetrating sonar.",
-                InventoryItemCode.Deck03 => "Spreads quickhack daemons across 4 adjacent subnet nodes.",
-                InventoryItemCode.Mod04 => "Accelerates MVVM reactive property bindings with zero GC spikes.",
-                InventoryItemCode.Stim05 => "Instant nanite tissue reconstruction compound.",
-                InventoryItemCode.Arm06 => "Ballistic weave plated directly beneath epidermis.",
-                InventoryItemCode.Emp07 => "Disables robotic actuators and HUD overlays within 8m radius.",
-                InventoryItemCode.Key08 => "Biometric clearance token for orbital relay terminal.",
-                _ => string.Empty
-            });
+            sb.Append(item.StatPrefix);
+            sb.Append(item.StatValue);
+            sb.Append(item.StatSuffix);
         }
 
         public void WriteLoadingSpinnerGlyph(ref Utf16ValueStringBuilder sb, int step)
         {
-            sb.Append((step & 3) switch
+            var glyphs = _frameCatalog.Copy.SpinnerGlyphs;
+            if (glyphs != null && glyphs.Length > 0)
             {
-                0 => "[|]",
-                1 => "[/]",
-                2 => "[-]",
-                _ => "[\\]"
-            });
+                int index = (step % glyphs.Length + glyphs.Length) % glyphs.Length;
+                sb.Append(glyphs[index]);
+                return;
+            }
+
+            sb.Append(step & 3);
         }
 
         public void WriteLoadingStatus(ref Utf16ValueStringBuilder sb, LoadingStateDto dto)
         {
-            sb.Append(dto.Phase switch
+            string prefix = dto.Phase switch
             {
-                LoadingPhase.Preloading => "PRELOADING // ",
-                LoadingPhase.Completed => "READY // ",
-                _ => "STANDBY // "
-            });
+                LoadingPhase.Preloading => _frameCatalog.Copy.LoadingPreloadingPrefix,
+                LoadingPhase.Completed => _frameCatalog.Copy.LoadingCompletedPrefix,
+                _ => _frameCatalog.Copy.LoadingStandbyPrefix
+            };
+            sb.Append(prefix);
             sb.Append(dto.CompletedTasks);
             sb.Append('/');
             sb.Append(dto.TotalTasks);
         }
 
-        public int GetModuleNavNumber(ShowcaseModuleId module)
+        public void WriteHubToastText(ref Utf16ValueStringBuilder sb, FutureSlotId slot)
         {
-            return module switch
+            if (_hubCatalog.FutureSlotMessages != null && _hubCatalog.FutureSlotMessages.TryGet(slot, out var text))
             {
-                ShowcaseModuleId.Lifecycle => 1,
-                ShowcaseModuleId.Counter => 2,
-                ShowcaseModuleId.RecycledList => 3,
-                ShowcaseModuleId.Modals => 4,
-                ShowcaseModuleId.Inventory => 5,
-                ShowcaseModuleId.ThemeMatrix => 6,
-                _ => 0
-            };
+                sb.Append(text);
+            }
+        }
+
+        public void WriteTahoeStageHeader(ref Utf16ValueStringBuilder sb, TahoeDesktopStateDto state)
+        {
+            if (!state.HasFocusedWindow)
+            {
+                sb.Append(_tahoeCatalog.Copy.IdleStageHeader);
+                return;
+            }
+
+            sb.Append(_tahoeCatalog.Copy.OpenStagePrefix);
+            if (_tahoeCatalog.Windows != null && _tahoeCatalog.Windows.TryGet(state.FocusedWindow, out var windowDto))
+            {
+                sb.Append(windowDto.HeaderTitle);
+            }
+        }
+
+        public void WriteTahoeFpsReadout(ref Utf16ValueStringBuilder sb, FrameTelemetryDto dto)
+        {
+            sb.Append("FPS: ");
+            sb.Append((int)dto.Fps);
+        }
+
+        public void WriteTahoeDcReadout(ref Utf16ValueStringBuilder sb, FrameTelemetryDto dto)
+        {
+            sb.Append("DC: ");
+            sb.Append(dto.DrawCalls);
+        }
+
+        public void WriteTahoeBenchmarkBadge(ref Utf16ValueStringBuilder sb, bool isRunning)
+        {
+            sb.Append(isRunning ? _tahoeCatalog.Copy.BenchmarkRunningText : _tahoeCatalog.Copy.BenchmarkCompleteText);
+        }
+
+        public void WriteTahoeLifecycleStage(ref Utf16ValueStringBuilder sb, LifecycleStageId stage)
+        {
+            if (_tahoeCatalog.LifecycleLabels != null && _tahoeCatalog.LifecycleLabels.TryGet(stage, out var label))
+            {
+                sb.Append(label);
+            }
+        }
+
+        public void WriteTahoeCounterValue(ref Utf16ValueStringBuilder sb, int value)
+        {
+            sb.Append(value);
+        }
+
+        public void WriteTahoeInv100SlotCode(ref Utf16ValueStringBuilder sb, int index)
+        {
+            sb.Append('#');
+            AppendThreeDigits(ref sb, index + 1);
+        }
+
+        public void WriteTahoeInv100Title(ref Utf16ValueStringBuilder sb, int index)
+        {
+            sb.Append(_tahoeCatalog.Copy.Inv100TitlePrefix);
+            AppendThreeDigits(ref sb, index + 1);
+        }
+
+        public void WriteTahoeInv100Meta(ref Utf16ValueStringBuilder sb, int index)
+        {
+            int qty = ((index * 3) % 64) + 1;
+            sb.Append(_tahoeCatalog.Copy.Inv100SlotPrefix);
+            AppendThreeDigits(ref sb, index + 1);
+            sb.Append(_tahoeCatalog.Copy.Inv100QtyPrefix);
+            sb.Append(qty);
+        }
+
+        public void WriteTahoeInv100Rarity(ref Utf16ValueStringBuilder sb, int index)
+        {
+            var rarities = _tahoeCatalog.Copy.Inv100Rarities;
+            if (rarities == null || rarities.Length == 0)
+            {
+                return;
+            }
+
+            int tier = (index * 7 + 3) % rarities.Length;
+            sb.Append(rarities[tier]);
+        }
+
+        public void WriteTahoeListRowIndex(ref Utf16ValueStringBuilder sb, int index)
+        {
+            sb.Append('#');
+            AppendThreeDigits(ref sb, index + 1);
+        }
+
+        public void WriteTahoeListRowTitle(ref Utf16ValueStringBuilder sb, int index)
+        {
+            sb.Append(_tahoeCatalog.Copy.ListRowTitlePrefix);
+            AppendThreeDigits(ref sb, index + 1);
+        }
+
+        public void WriteTahoeListRowSlot(ref Utf16ValueStringBuilder sb, int index)
+        {
+            sb.Append(_tahoeCatalog.Copy.ListRowSlotPrefix);
+            sb.Append((index % 6) + 1);
         }
 
         private static void AppendTwoDigits(ref Utf16ValueStringBuilder sb, int value)
@@ -544,117 +493,19 @@ namespace SUIF.Showcase.Formatting
             sb.Append((char)('0' + clamped % 10));
         }
 
-        public void WriteHubToastText(ref Utf16ValueStringBuilder sb, FutureSlotId slot)
+        public void Dispose()
         {
-            sb.Append(slot == FutureSlotId.Future1 ? "Future1 — Coming Soon" : "Future2 — Coming Soon");
-        }
-
-        public void WriteTahoeStageHeader(ref Utf16ValueStringBuilder sb, TahoeDesktopStateDto state)
-        {
-            if (!state.HasFocusedWindow)
-            {
-                sb.Append("IDLE -> NONE");
-                return;
-            }
-
-            sb.Append("OPEN -> ");
-            sb.Append(state.FocusedWindow switch
-            {
-                TahoeWindowId.Lifecycle => "BASIC WINDOW LIFECYCLE",
-                TahoeWindowId.Counter => "MVVM & R3 REACTIVE COUNTER",
-                TahoeWindowId.RecycledList => "VIRTUALIZED RECYCLED LIST",
-                TahoeWindowId.Modals => "MODALS/POPUPS",
-                TahoeWindowId.Inventory6 => "INVENTORY (6 ITEMS)",
-                TahoeWindowId.Inventory100 => "INVENTORY (100 ITEMS)",
-                TahoeWindowId.Themes => "DYNAMIC THEME SWITCHER",
-                _ => "NONE"
-            });
-        }
-
-        public void WriteTahoeFpsReadout(ref Utf16ValueStringBuilder sb, FrameTelemetryDto dto)
-        {
-            sb.Append("FPS: ");
-            sb.Append((int)dto.Fps);
-        }
-
-        public void WriteTahoeDcReadout(ref Utf16ValueStringBuilder sb, FrameTelemetryDto dto)
-        {
-            sb.Append("DC: ");
-            sb.Append(dto.DrawCalls);
-        }
-
-        public void WriteTahoeBenchmarkBadge(ref Utf16ValueStringBuilder sb, bool isRunning)
-        {
-            sb.Append(isRunning ? "Running Stress Benchmark..." : "Benchmark Complete: 0 GC Alloc");
-        }
-
-        public void WriteTahoeLifecycleStage(ref Utf16ValueStringBuilder sb, LifecycleStageId stage)
-        {
-            sb.Append(stage switch
-            {
-                LifecycleStageId.Initialize => "OnInitialize()",
-                LifecycleStageId.Open => "OnOpen()",
-                LifecycleStageId.Show => "OnShow()",
-                LifecycleStageId.Hide => "OnHide()",
-                LifecycleStageId.Close => "OnClose()",
-                _ => "OnShow()"
-            });
-        }
-
-        public void WriteTahoeCounterValue(ref Utf16ValueStringBuilder sb, int value)
-        {
-            sb.Append(value);
-        }
-
-        public void WriteTahoeInv100SlotCode(ref Utf16ValueStringBuilder sb, int index)
-        {
-            sb.Append('#');
-            AppendThreeDigits(ref sb, index + 1);
-        }
-
-        public void WriteTahoeInv100Title(ref Utf16ValueStringBuilder sb, int index)
-        {
-            sb.Append("SUIF Module #");
-            AppendThreeDigits(ref sb, index + 1);
-        }
-
-        public void WriteTahoeInv100Meta(ref Utf16ValueStringBuilder sb, int index)
-        {
-            int qty = ((index * 3) % 64) + 1;
-            sb.Append("Slot #");
-            AppendThreeDigits(ref sb, index + 1);
-            sb.Append(" · Qty x");
-            sb.Append(qty);
-        }
-
-        public void WriteTahoeInv100Rarity(ref Utf16ValueStringBuilder sb, int index)
-        {
-            int tier = (index * 7 + 3) % 4;
-            sb.Append(tier switch
-            {
-                0 => "Common",
-                1 => "Rare",
-                2 => "Epic",
-                _ => "Mythic"
-            });
-        }
-
-        public void WriteTahoeListRowIndex(ref Utf16ValueStringBuilder sb, int index)
-        {
-            sb.Append('#');
-            AppendThreeDigits(ref sb, index + 1);
-        }
-
-        public void WriteTahoeListRowTitle(ref Utf16ValueStringBuilder sb, int index)
-        {
-            sb.Append("Recycled Row Item #");
-            AppendThreeDigits(ref sb, index + 1);
-        }
-
-        public void WriteTahoeListRowSlot(ref Utf16ValueStringBuilder sb, int index)
-        {
-            sb.Append("VIEW_0");
-            sb.Append((index % 6) + 1);
+            _frameLease?.Dispose();
+            _hubLease?.Dispose();
+            _tahoeLease?.Dispose();
+            _frameLease = null;
+            _hubLease = null;
+            _tahoeLease = null;
+            _frameCatalog = default;
+            _hubCatalog = default;
+            _tahoeCatalog = default;
+            _supportedThemes = Array.Empty<ShowcaseThemeId>();
+            _preloaded = false;
         }
     }
 }

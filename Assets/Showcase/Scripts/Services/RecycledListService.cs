@@ -1,62 +1,80 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using SUIF.API;
 using SUIF.Showcase.Contracts;
+using SUIF.Showcase.Data;
 
 namespace SUIF.Showcase.Services
 {
-    public interface IRecycledListService : IShowcasePreloadable
+    public interface IRecycledListService : IShowcaseModuleService, IDisposable
     {
         RecycledNodeDto[] Nodes { get; }
+        RecycledListCatalogDto Catalog { get; }
     }
 
     public sealed class RecycledListService : IRecycledListService
     {
-        private const int DefaultNodeCount = 18;
-        private const int SlotsPerPage = 6;
-        private const uint BaseAddress = 0x00F410u;
+        private readonly ScopedCatalogHandle<ShowcaseRecycledListCatalog, RecycledListCatalogDto> _catalogHandle;
 
-        private RecycledNodeDto[] _nodes;
-        private bool _preloaded;
+        private RecycledNodeDto[] _nodes = Array.Empty<RecycledNodeDto>();
+        private RecycledListCatalogDto _catalog;
 
+        public bool IsLoaded => _catalogHandle.IsLoaded;
         public RecycledNodeDto[] Nodes => _nodes;
+        public RecycledListCatalogDto Catalog => _catalog;
 
-        public RecycledListService()
+        public RecycledListService(IDataProvider dataProvider)
         {
-            _nodes = Array.Empty<RecycledNodeDto>();
-            EnsureLoaded();
+            _catalogHandle = new ScopedCatalogHandle<ShowcaseRecycledListCatalog, RecycledListCatalogDto>(
+                dataProvider,
+                ShowcaseDataKeys.RecycledListCatalog,
+                DataRetentionMode.ReleaseSourceAfterExtract);
         }
 
-        public UniTask PreloadAsync(CancellationToken ct = default)
+        public UniTask AcquireAsync(CancellationToken ct = default)
         {
-            ct.ThrowIfCancellationRequested();
-            EnsureLoaded();
-            return UniTask.CompletedTask;
+            return _catalogHandle.AcquireAsync(OnCatalogLoaded, ct);
         }
 
-        private void EnsureLoaded()
+        public void Release()
         {
-            if (_preloaded)
-            {
-                return;
-            }
+            _catalogHandle.Release(OnCatalogUnloaded);
+        }
 
-            var buffer = new RecycledNodeDto[DefaultNodeCount];
-            for (int i = 0; i < DefaultNodeCount; i++)
+        private void OnCatalogLoaded(RecycledListCatalogDto catalog)
+        {
+            _catalog = catalog;
+            int count = catalog.DefaultNodeCount > 0 ? catalog.DefaultNodeCount : 0;
+            int slotsPerPage = catalog.SlotsPerPage > 0 ? catalog.SlotsPerPage : 1;
+
+            var buffer = count > 0 ? new RecycledNodeDto[count] : Array.Empty<RecycledNodeDto>();
+            for (int i = 0; i < count; i++)
             {
-                int slot = (i % SlotsPerPage) + 1;
+                int slot = (i % slotsPerPage) + 1;
                 bool isHot = (i % 4) == 0;
-                float latency = 0.12f + (i % 4) * 0.03f;
+                float latency = catalog.BaseLatencyMs + (i % 4) * catalog.LatencyStepMs;
                 buffer[i] = new RecycledNodeDto(
                     i + 1,
                     (byte)slot,
-                    BaseAddress + (uint)i,
+                    catalog.BaseAddress + (uint)i,
                     isHot ? RecycledNodeStatus.HotSwap : RecycledNodeStatus.Recycled,
                     latency);
             }
 
             _nodes = buffer;
-            _preloaded = true;
+        }
+
+        private void OnCatalogUnloaded()
+        {
+            _catalog = default;
+            _nodes = Array.Empty<RecycledNodeDto>();
+        }
+
+        public void Dispose()
+        {
+            _catalogHandle.Dispose();
+            OnCatalogUnloaded();
         }
     }
 }

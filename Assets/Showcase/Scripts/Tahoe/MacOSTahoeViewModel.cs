@@ -7,6 +7,7 @@ using SUIF.Showcase.Benchmark;
 using SUIF.Showcase.Contracts;
 using SUIF.Showcase.Formatting;
 using SUIF.Showcase.Services;
+using UnityEngine;
 
 namespace SUIF.Showcase.Tahoe
 {
@@ -22,11 +23,13 @@ namespace SUIF.Showcase.Tahoe
             new(new FrameTelemetryDto(60f, 0, 0, 0f, false));
 
         public IShowcaseTextFormatter Formatter { get; }
+        public TahoeCatalogDto TahoeCatalog => Formatter.TahoeCatalog;
         public ReadOnlyReactiveProperty<TahoeDesktopStateDto> DesktopState => _desktopService.State;
         public ReadOnlyReactiveProperty<LifecycleViewDto> LifecycleState => _lifecycleService.State;
         public ReadOnlyReactiveProperty<CounterViewDto> CounterState => _counterService.State;
         public ReadOnlyReactiveProperty<InventoryViewDto> Inventory6State => _inventoryService.State;
-        public InventoryItemDto[] Inventory6Items => _inventoryService.Items;
+        public int InventoryCount => _inventoryService.ItemCount;
+        public Material SharedInventoryIconMaterial => _inventoryService.SharedIconMaterial;
         public ReadOnlyReactiveProperty<FrameTelemetryDto> Telemetry =>
             _telemetryService != null ? _telemetryService.Telemetry : _fallbackTelemetry;
 
@@ -48,6 +51,11 @@ namespace SUIF.Showcase.Tahoe
             _telemetryService = telemetryService;
 
             AddDisposable(_fallbackTelemetry);
+        }
+
+        public InventoryItemDto GetInventoryItem(int index)
+        {
+            return _inventoryService.GetItem(index);
         }
 
         public void ReturnToHub()

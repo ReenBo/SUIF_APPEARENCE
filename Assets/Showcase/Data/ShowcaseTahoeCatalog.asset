@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7bccc356b020018418ef6595e251ddbe, type: 3}
+  m_Name: ShowcaseTahoeCatalog
+  m_EditorClassIdentifier: Showcase::SUIF.Showcase.Data.ShowcaseTahoeCatalog
+  _themes:
+  - key: 0
+    value:
+      CssClass: theme-tahoe-dark
+  - key: 1
+    value:
+      CssClass: theme-tahoe-white
+  - key: 2
+    value:
+      CssClass: theme-tahoe-indigo
+  - key: 3
+    value:
+      CssClass: theme-tahoe-crimson
+  _windows:
+  - key: 0
+    value:
+      HeaderTitle: BASIC WINDOW LIFECYCLE
+      InitialOffset: {x: 20, y: 18}
+      IconColor: {r: 0.22, g: 0.74, b: 0.97, a: 1}
+  - key: 1
+    value:
+      HeaderTitle: MVVM & R3 REACTIVE COUNTER
+      InitialOffset: {x: 420, y: 22}
+      IconColor: {r: 0.51, g: 0.55, b: 0.97, a: 1}
+  - key: 2
+    value:
+      HeaderTitle: VIRTUALIZED RECYCLED LIST
+      InitialOffset: {x: 36, y: 170}
+      IconColor: {r: 0.18, g: 0.83, b: 0.75, a: 1}
+  - key: 3
+    value:
+      HeaderTitle: MODALS/POPUPS
+      InitialOffset: {x: 470, y: 174}
+      IconColor: {r: 0.98, g: 0.44, b: 0.52, a: 1}
+  - key: 4
+    value:
+      HeaderTitle: INVENTORY (6 ITEMS)
+      InitialOffset: {x: 72, y: 290}
+      IconColor: {r: 0.98, g: 0.75, b: 0.14, a: 1}
+  - key: 5
+    value:
+      HeaderTitle: INVENTORY (100 ITEMS)
+      InitialOffset: {x: 450, y: 280}
+      IconColor: {r: 0.98, g: 0.57, b: 0.24, a: 1}
+  - key: 6
+    value:
+      HeaderTitle: DYNAMIC THEME SWITCHER
+      InitialOffset: {x: 240, y: 340}
+      IconColor: {r: 0.75, g: 0.52, b: 0.99, a: 1}
+  _lifecycleLabels:
+  - key: 0
+    value: OnInitialize()
+  - key: 1
+    value: OnOpen()
+  - key: 2
+    value: OnShow()
+  - key: 3
+    value: OnHide()
+  - key: 4
+    value: OnClose()
+  _copy:
+    IdleStageHeader: IDLE -> NONE
+    OpenStagePrefix: 'OPEN -> '
+    BenchmarkRunningText: Running Stress Benchmark...
+    BenchmarkCompleteText: 'Benchmark Complete: 0 GC Alloc'
+    EmptyIconColor: {r: 0.65, g: 0.72, b: 0.85, a: 0.65}
+    RecycledRowCount: 60
+    Inv6SlotCount: 6
+    Inv100SlotCount: 100
+    Inv100TitlePrefix: SUIF Module #
+    Inv100SlotPrefix: Slot #
+    Inv100QtyPrefix: " \xB7 Qty x"
+    Inv100Rarities:
+    - Common
+    - Rare
+    - Epic
+    - Mythic
+    ListRowTitlePrefix: Recycled Row Item #
+    ListRowSlotPrefix: VIEW_0
