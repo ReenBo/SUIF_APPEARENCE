@@ -1336,6 +1336,9 @@
 
 .fui-inventory-inspector {
     flex-grow: 1;
+    flex-shrink: 1;
+    width: 0;
+    min-width: 0;
     margin-left: 14px;
     border-width: 2px;
     border-color: var(--fg-primary);
@@ -1350,6 +1353,7 @@
     -unity-font-style: bold;
     color: var(--fg-primary);
     letter-spacing: 1px;
+    white-space: normal;
 }
 
 .fui-inspector-power {
@@ -1363,6 +1367,7 @@
     font-size: 10px;
     color: rgba(244, 244, 246, 0.75);
     margin-top: 8px;
+    white-space: normal;
 }
 
 .fui-theme-grid {
