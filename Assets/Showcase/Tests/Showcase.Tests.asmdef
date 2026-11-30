@@ -3,9 +3,13 @@
     "rootNamespace": "SUIF.Showcase.Tests",
     "references": [
         "Showcase",
+        "Showcase.Editor",
         "SUIF.Core",
         "SUIF.VContainer",
         "SUIF.R3",
+        "SUIF.Addressables",
+        "Unity.Addressables",
+        "Unity.Addressables.Editor",
         "VContainer",
         "UniTask",
         "ZString",

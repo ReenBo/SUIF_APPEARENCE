@@ -1,0 +1,21 @@
+{
+    "name": "Showcase.Editor",
+    "rootNamespace": "SUIF.Showcase.Editor",
+    "references": [
+        "Showcase",
+        "SUIF.Core",
+        "Unity.Addressables",
+        "Unity.Addressables.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
