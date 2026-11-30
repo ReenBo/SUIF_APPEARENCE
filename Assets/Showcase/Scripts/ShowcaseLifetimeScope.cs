@@ -2,7 +2,6 @@ using SUIF.Addressables;
 using SUIF.API;
 using SUIF.Showcase.Benchmark;
 using SUIF.Showcase.Common;
-using SUIF.Showcase.Data;
 using SUIF.Showcase.Formatting;
 using SUIF.Showcase.Frame;
 using SUIF.Showcase.Hub;
@@ -25,7 +24,6 @@ namespace SUIF.Showcase
     public sealed class ShowcaseLifetimeScope : SUIFLifetimeScope
     {
         [SerializeField] private UIRoot _sceneUiRoot;
-        [SerializeField] private ShowcaseInventoryCatalog _inventoryCatalog;
 
         protected override void Configure(IContainerBuilder builder)
         {
@@ -43,6 +41,7 @@ namespace SUIF.Showcase
             }
 
             builder.Register<AddressablesUIAssetProvider>(Lifetime.Singleton).As<IUIAssetProvider>();
+            builder.Register<AddressablesDataProvider>(Lifetime.Singleton).As<IDataProvider>();
 
             builder.Register<BenchmarkTelemetryService>(Lifetime.Singleton)
                 .AsImplementedInterfaces()
@@ -57,13 +56,13 @@ namespace SUIF.Showcase
 
         protected override void ConfigureWindows(IContainerBuilder builder)
         {
-            builder.Register<ShowcaseTextFormatter>(Lifetime.Singleton).As<IShowcaseTextFormatter>();
+            builder.Register<ShowcaseTextFormatter>(Lifetime.Singleton).As<IShowcaseTextFormatter>().As<IShowcasePreloadable>();
             builder.Register<ShowcaseThemeService>(Lifetime.Singleton);
             builder.Register<LifecycleMonitorService>(Lifetime.Singleton).As<ILifecycleMonitorService>();
             builder.Register<CounterService>(Lifetime.Singleton).As<ICounterService>();
             builder.Register<ModalStateService>(Lifetime.Singleton).As<IModalStateService>();
-            builder.Register<InventoryService>(Lifetime.Singleton).WithParameter(_inventoryCatalog).AsImplementedInterfaces();
-            builder.Register<RecycledListService>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<InventoryService>(Lifetime.Singleton).As<IInventoryService>();
+            builder.Register<RecycledListService>(Lifetime.Singleton).As<IRecycledListService>();
             builder.Register<ShowcaseDataLoader>(Lifetime.Singleton).As<IShowcaseDataLoader>();
             builder.Register<HubNavigationService>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<TahoeDesktopService>(Lifetime.Singleton).As<ITahoeDesktopService>();

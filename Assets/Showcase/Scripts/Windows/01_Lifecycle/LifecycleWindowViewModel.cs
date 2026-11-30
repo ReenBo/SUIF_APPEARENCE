@@ -1,5 +1,4 @@
 using System;
-using Cysharp.Threading.Tasks;
 using global::R3;
 using ObservableCollections;
 using SUIF.API;
@@ -9,13 +8,11 @@ using SUIF.Showcase.Contracts;
 using SUIF.Showcase.Formatting;
 using SUIF.Showcase.Frame;
 using SUIF.Showcase.Services;
-using SUIF.Showcase.Windows.Modals;
 
 namespace SUIF.Showcase.Windows.Lifecycle
 {
     public sealed class LifecycleWindowViewModel : BaseViewModel, IReactiveDataViewModel<LifecycleViewDto>
     {
-        private readonly IUIFlow _uiFlow;
         private readonly ShowcaseFrameViewModel _frameViewModel;
         private readonly ILifecycleMonitorService _monitorService;
 
@@ -30,7 +27,7 @@ namespace SUIF.Showcase.Windows.Lifecycle
             ILifecycleMonitorService monitorService,
             IShowcaseTextFormatter formatter)
         {
-            _uiFlow = uiFlow ?? throw new ArgumentNullException(nameof(uiFlow));
+            _ = uiFlow;
             _frameViewModel = frameViewModel ?? throw new ArgumentNullException(nameof(frameViewModel));
             _monitorService = monitorService ?? throw new ArgumentNullException(nameof(monitorService));
             Formatter = formatter ?? throw new ArgumentNullException(nameof(formatter));
@@ -43,8 +40,7 @@ namespace SUIF.Showcase.Windows.Lifecycle
 
         public void OpenModal()
         {
-            _frameViewModel.SetModalState(true);
-            _uiFlow.OpenAsync<ModalDialogView>().Forget();
+            _frameViewModel.OpenModal();
         }
 
         public void Close()

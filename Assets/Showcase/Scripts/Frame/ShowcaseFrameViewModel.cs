@@ -24,9 +24,20 @@ namespace SUIF.Showcase.Frame
         private readonly ShowcaseThemeService _themeService;
         private readonly BenchmarkTelemetryService _telemetryService;
         private readonly IHubNavigationService _hubNavigation;
+        private readonly ILifecycleMonitorService _lifecycleService;
+        private readonly ICounterService _counterService;
+        private readonly IRecycledListService _recycledListService;
+        private readonly IInventoryService _inventoryService;
+        private readonly IModalStateService _modalService;
+
         private readonly Subject<Unit> _benchmarkRequestedSubject = new();
         private readonly ReactiveProperty<FrameTelemetryDto> _fallbackTelemetry =
             new(new FrameTelemetryDto(60f, 0, 0, 0f, false));
+
+        private ShowcaseModuleId? _acquiredBaseModule;
+        private bool _acquiredModal;
+        private int _baseTransitionSerial;
+        private int _modalTransitionSerial;
 
         public ReactiveProperty<FrameNavigationDto> Navigation { get; } =
             new(new FrameNavigationDto(ShowcaseModuleId.Standby, false, FrameActionStatus.Ready));
@@ -42,13 +53,23 @@ namespace SUIF.Showcase.Frame
             ShowcaseThemeService themeService,
             IShowcaseTextFormatter formatter,
             BenchmarkTelemetryService telemetryService = null,
-            IHubNavigationService hubNavigation = null)
+            IHubNavigationService hubNavigation = null,
+            ILifecycleMonitorService lifecycleService = null,
+            ICounterService counterService = null,
+            IRecycledListService recycledListService = null,
+            IInventoryService inventoryService = null,
+            IModalStateService modalService = null)
         {
             _uiFlow = uiFlow ?? throw new ArgumentNullException(nameof(uiFlow));
             _themeService = themeService ?? throw new ArgumentNullException(nameof(themeService));
             Formatter = formatter ?? throw new ArgumentNullException(nameof(formatter));
             _telemetryService = telemetryService;
             _hubNavigation = hubNavigation;
+            _lifecycleService = lifecycleService;
+            _counterService = counterService;
+            _recycledListService = recycledListService;
+            _inventoryService = inventoryService;
+            _modalService = modalService;
 
             AddDisposable(Navigation);
             AddDisposable(_benchmarkRequestedSubject);
@@ -82,12 +103,17 @@ namespace SUIF.Showcase.Frame
 
         public void ResetToStandby()
         {
+            _baseTransitionSerial++;
+            _modalTransitionSerial++;
+
             if (Navigation.Value.IsModalOpen)
             {
                 _uiFlow.Close<ModalDialogView>();
             }
 
+            ReleaseModalLease();
             CloseAllBaseWindows();
+            ReleaseAcquiredBaseModule();
             Navigation.Value = new FrameNavigationDto(ShowcaseModuleId.Standby, false, FrameActionStatus.Ready);
         }
 
@@ -98,27 +124,37 @@ namespace SUIF.Showcase.Frame
 
         public void OpenLifecycleWindow()
         {
-            OpenBaseModule<LifecycleWindowView>(ShowcaseModuleId.Lifecycle);
+            OpenBaseModuleAsync<LifecycleWindowView>(ShowcaseModuleId.Lifecycle).Forget();
         }
 
         public void OpenCounterWindow()
         {
-            OpenBaseModule<ReactiveCounterView>(ShowcaseModuleId.Counter);
+            OpenBaseModuleAsync<ReactiveCounterView>(ShowcaseModuleId.Counter).Forget();
         }
 
         public void OpenRecycledListWindow()
         {
-            OpenBaseModule<RecycledListWindowView>(ShowcaseModuleId.RecycledList);
+            OpenBaseModuleAsync<RecycledListWindowView>(ShowcaseModuleId.RecycledList).Forget();
         }
 
         public void OpenInventoryWindow()
         {
-            OpenBaseModule<InventoryWindowView>(ShowcaseModuleId.Inventory);
+            OpenBaseModuleAsync<InventoryWindowView>(ShowcaseModuleId.Inventory).Forget();
         }
 
         public void OpenThemeMatrixWindow()
         {
-            OpenBaseModule<ThemeMatrixWindowView>(ShowcaseModuleId.ThemeMatrix);
+            OpenBaseModuleAsync<ThemeMatrixWindowView>(ShowcaseModuleId.ThemeMatrix).Forget();
+        }
+
+        public void OpenModal()
+        {
+            if (Navigation.Value.IsModalOpen)
+            {
+                return;
+            }
+
+            OpenModalAsync().Forget();
         }
 
         public void ToggleModal()
@@ -126,20 +162,29 @@ namespace SUIF.Showcase.Frame
             var current = Navigation.Value;
             if (current.IsModalOpen)
             {
-                Navigation.Value = new FrameNavigationDto(current.ActiveModule, false, FrameActionStatus.ModalUnmounted);
-                _uiFlow.Close<ModalDialogView>();
+                CloseModal();
                 return;
             }
 
-            Navigation.Value = new FrameNavigationDto(current.ActiveModule, true, FrameActionStatus.ModalMounted);
-            _uiFlow.OpenAsync<ModalDialogView>().Forget();
+            OpenModalAsync().Forget();
+        }
+
+        public void CloseModal()
+        {
+            _modalTransitionSerial++;
+            var current = Navigation.Value;
+            Navigation.Value = new FrameNavigationDto(current.ActiveModule, false, FrameActionStatus.ModalUnmounted);
+            _uiFlow.Close<ModalDialogView>();
+            ReleaseModalLease();
         }
 
         public void CloseBaseWindow()
         {
+            _baseTransitionSerial++;
             var current = Navigation.Value;
             Navigation.Value = new FrameNavigationDto(ShowcaseModuleId.Standby, current.IsModalOpen, FrameActionStatus.ModuleClosed);
             CloseAllBaseWindows();
+            ReleaseAcquiredBaseModule();
         }
 
         public void CloseActiveWindow()
@@ -147,8 +192,7 @@ namespace SUIF.Showcase.Frame
             var current = Navigation.Value;
             if (current.IsModalOpen)
             {
-                Navigation.Value = new FrameNavigationDto(current.ActiveModule, false, FrameActionStatus.ModalUnmounted);
-                _uiFlow.Close<ModalDialogView>();
+                CloseModal();
                 return;
             }
 
@@ -176,9 +220,21 @@ namespace SUIF.Showcase.Frame
                 current.ActiveModule,
                 isOpen,
                 isOpen ? FrameActionStatus.ModalMounted : FrameActionStatus.ModalUnmounted);
+
+            if (!isOpen)
+            {
+                ReleaseModalLease();
+            }
         }
 
-        private void OpenBaseModule<TView>(ShowcaseModuleId module) where TView : class, IView
+        public override void Dispose()
+        {
+            ReleaseModalLease();
+            ReleaseAcquiredBaseModule();
+            base.Dispose();
+        }
+
+        private async UniTaskVoid OpenBaseModuleAsync<TView>(ShowcaseModuleId module) where TView : class, IView
         {
             var current = Navigation.Value;
             if (current.ActiveModule == module)
@@ -186,9 +242,82 @@ namespace SUIF.Showcase.Frame
                 return;
             }
 
+            int serial = ++_baseTransitionSerial;
             CloseAllBaseWindows();
+            ReleaseAcquiredBaseModule();
             Navigation.Value = new FrameNavigationDto(module, current.IsModalOpen, FrameActionStatus.ModuleOpened);
-            _uiFlow.OpenAsync<TView>().Forget();
+
+            var service = GetModuleService(module);
+            if (service != null)
+            {
+                await service.AcquireAsync(CancellationToken.None);
+                if (serial != _baseTransitionSerial)
+                {
+                    service.Release();
+                    return;
+                }
+
+                _acquiredBaseModule = module;
+            }
+
+            await _uiFlow.OpenAsync<TView>(CancellationToken.None);
+        }
+
+        private async UniTaskVoid OpenModalAsync()
+        {
+            int serial = ++_modalTransitionSerial;
+            var current = Navigation.Value;
+            Navigation.Value = new FrameNavigationDto(current.ActiveModule, true, FrameActionStatus.ModalMounted);
+
+            if (_modalService != null && !_acquiredModal)
+            {
+                await _modalService.AcquireAsync(CancellationToken.None);
+                if (serial != _modalTransitionSerial)
+                {
+                    _modalService.Release();
+                    return;
+                }
+
+                _acquiredModal = true;
+            }
+
+            await _uiFlow.OpenAsync<ModalDialogView>(CancellationToken.None);
+        }
+
+        private void ReleaseAcquiredBaseModule()
+        {
+            if (!_acquiredBaseModule.HasValue)
+            {
+                return;
+            }
+
+            var service = GetModuleService(_acquiredBaseModule.Value);
+            _acquiredBaseModule = null;
+            service?.Release();
+        }
+
+        private void ReleaseModalLease()
+        {
+            if (!_acquiredModal)
+            {
+                return;
+            }
+
+            _acquiredModal = false;
+            _modalService?.Release();
+        }
+
+        private IShowcaseModuleService GetModuleService(ShowcaseModuleId module)
+        {
+            return module switch
+            {
+                ShowcaseModuleId.Lifecycle => _lifecycleService,
+                ShowcaseModuleId.Counter => _counterService,
+                ShowcaseModuleId.RecycledList => _recycledListService,
+                ShowcaseModuleId.Inventory => _inventoryService,
+                ShowcaseModuleId.Modals => _modalService,
+                _ => null
+            };
         }
     }
 }

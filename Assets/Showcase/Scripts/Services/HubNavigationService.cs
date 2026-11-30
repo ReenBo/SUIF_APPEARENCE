@@ -33,6 +33,12 @@ namespace SUIF.Showcase.Services
     public sealed class HubNavigationService : IHubNavigationService, ITickable
     {
         private readonly IUIFlow _uiFlow;
+        private readonly ILifecycleMonitorService _lifecycleService;
+        private readonly ICounterService _counterService;
+        private readonly IInventoryService _inventoryService;
+        private readonly IRecycledListService _recycledListService;
+        private readonly IModalStateService _modalService;
+
         private readonly ReactiveProperty<HubScreenId> _activeScreen = new(HubScreenId.Hub);
         private readonly ReactiveProperty<HubToastDto> _toastState = new(new HubToastDto(false, FutureSlotId.Future1, 0));
         private readonly Subject<HubStyleType> _onStyleSelected = new();
@@ -40,15 +46,27 @@ namespace SUIF.Showcase.Services
         private CancellationTokenSource _toastCts;
         private int _toastTriggerCounter;
         private bool _isTransitioning;
+        private bool _tahoeLeasesAcquired;
         private bool _disposed;
 
         public ReadOnlyReactiveProperty<HubScreenId> ActiveScreen => _activeScreen;
         public ReadOnlyReactiveProperty<HubToastDto> ToastState => _toastState;
         public Observable<HubStyleType> OnStyleSelected => _onStyleSelected;
 
-        public HubNavigationService(IUIFlow uiFlow)
+        public HubNavigationService(
+            IUIFlow uiFlow,
+            ILifecycleMonitorService lifecycleService = null,
+            ICounterService counterService = null,
+            IInventoryService inventoryService = null,
+            IRecycledListService recycledListService = null,
+            IModalStateService modalService = null)
         {
             _uiFlow = uiFlow ?? throw new ArgumentNullException(nameof(uiFlow));
+            _lifecycleService = lifecycleService;
+            _counterService = counterService;
+            _inventoryService = inventoryService;
+            _recycledListService = recycledListService;
+            _modalService = modalService;
         }
 
         public async UniTask OpenHubAsync(CancellationToken ct = default)
@@ -83,6 +101,7 @@ namespace SUIF.Showcase.Services
                 }
                 else
                 {
+                    await AcquireTahoeServicesAsync(ct);
                     await _uiFlow.OpenAsync<MacOSTahoeView>(ct);
                     _uiFlow.Close<WelcomeHubView>();
                     _activeScreen.Value = HubScreenId.MacOSTahoe;
@@ -106,6 +125,7 @@ namespace SUIF.Showcase.Services
             {
                 CloseCyberPunkHierarchy();
                 _uiFlow.Close<MacOSTahoeView>();
+                ReleaseTahoeServices();
                 _activeScreen.Value = HubScreenId.Hub;
                 await _uiFlow.OpenAsync<WelcomeHubView>(ct);
             }
@@ -129,6 +149,38 @@ namespace SUIF.Showcase.Services
             _toastTriggerCounter++;
             _toastState.Value = new HubToastDto(true, slot, _toastTriggerCounter);
             AutoDismissToastAsync(slot, _toastTriggerCounter, _toastCts.Token).Forget();
+        }
+
+        private async UniTask AcquireTahoeServicesAsync(CancellationToken ct)
+        {
+            if (_tahoeLeasesAcquired)
+            {
+                return;
+            }
+
+            await UniTask.WhenAll(
+                _lifecycleService != null ? _lifecycleService.AcquireAsync(ct) : UniTask.CompletedTask,
+                _counterService != null ? _counterService.AcquireAsync(ct) : UniTask.CompletedTask,
+                _inventoryService != null ? _inventoryService.AcquireAsync(ct) : UniTask.CompletedTask,
+                _recycledListService != null ? _recycledListService.AcquireAsync(ct) : UniTask.CompletedTask,
+                _modalService != null ? _modalService.AcquireAsync(ct) : UniTask.CompletedTask);
+
+            _tahoeLeasesAcquired = true;
+        }
+
+        private void ReleaseTahoeServices()
+        {
+            if (!_tahoeLeasesAcquired)
+            {
+                return;
+            }
+
+            _tahoeLeasesAcquired = false;
+            _lifecycleService?.Release();
+            _counterService?.Release();
+            _inventoryService?.Release();
+            _recycledListService?.Release();
+            _modalService?.Release();
         }
 
         private async UniTaskVoid AutoDismissToastAsync(FutureSlotId slot, int triggerId, CancellationToken ct)
@@ -189,6 +241,7 @@ namespace SUIF.Showcase.Services
             }
 
             _disposed = true;
+            ReleaseTahoeServices();
             _toastCts?.Cancel();
             _toastCts?.Dispose();
             _activeScreen.Dispose();

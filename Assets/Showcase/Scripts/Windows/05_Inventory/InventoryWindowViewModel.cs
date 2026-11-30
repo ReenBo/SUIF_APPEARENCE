@@ -1,5 +1,4 @@
 using System;
-using Cysharp.Threading.Tasks;
 using global::R3;
 using SUIF.API;
 using SUIF.Base;
@@ -8,18 +7,18 @@ using SUIF.Showcase.Contracts;
 using SUIF.Showcase.Formatting;
 using SUIF.Showcase.Frame;
 using SUIF.Showcase.Services;
-using SUIF.Showcase.Windows.Modals;
+using UnityEngine;
 
 namespace SUIF.Showcase.Windows.Inventory
 {
     public sealed class InventoryWindowViewModel : BaseViewModel, IReactiveDataViewModel<InventoryViewDto>
     {
-        private readonly IUIFlow _uiFlow;
         private readonly ShowcaseFrameViewModel _frameViewModel;
         private readonly IInventoryService _inventoryService;
 
         public IShowcaseTextFormatter Formatter { get; }
-        public InventoryItemDto[] Items => _inventoryService.Items;
+        public int ItemCount => _inventoryService.ItemCount;
+        public Material SharedIconMaterial => _inventoryService.SharedIconMaterial;
         public ReadOnlyReactiveProperty<InventoryViewDto> State => _inventoryService.State;
         public Observable<InventoryViewDto> Data => _inventoryService.State;
 
@@ -29,10 +28,15 @@ namespace SUIF.Showcase.Windows.Inventory
             IInventoryService inventoryService,
             IShowcaseTextFormatter formatter)
         {
-            _uiFlow = uiFlow ?? throw new ArgumentNullException(nameof(uiFlow));
+            _ = uiFlow;
             _frameViewModel = frameViewModel ?? throw new ArgumentNullException(nameof(frameViewModel));
             _inventoryService = inventoryService ?? throw new ArgumentNullException(nameof(inventoryService));
             Formatter = formatter ?? throw new ArgumentNullException(nameof(formatter));
+        }
+
+        public InventoryItemDto GetItem(int index)
+        {
+            return _inventoryService.GetItem(index);
         }
 
         public void SelectSlot(int index)
@@ -42,8 +46,7 @@ namespace SUIF.Showcase.Windows.Inventory
 
         public void InspectInModal()
         {
-            _frameViewModel.SetModalState(true);
-            _uiFlow.OpenAsync<ModalDialogView>().Forget();
+            _frameViewModel.OpenModal();
         }
 
         public void Close()

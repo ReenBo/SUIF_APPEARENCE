@@ -12,11 +12,11 @@ namespace SUIF.Showcase.Windows.Modals
 {
     public sealed class ModalDialogViewModel : BaseViewModel, IReactiveDataViewModel<ModalViewDto>
     {
-        private readonly IUIFlow _uiFlow;
         private readonly ShowcaseFrameViewModel _frameViewModel;
         private readonly IModalStateService _modalService;
 
         public IShowcaseTextFormatter Formatter { get; }
+        public string DepthPrefix => _modalService.DepthPrefix;
         public ReadOnlyReactiveProperty<ModalViewDto> State => _modalService.State;
         public Observable<ModalViewDto> Data => _modalService.State;
 
@@ -26,7 +26,7 @@ namespace SUIF.Showcase.Windows.Modals
             IModalStateService modalService,
             IShowcaseTextFormatter formatter)
         {
-            _uiFlow = uiFlow ?? throw new ArgumentNullException(nameof(uiFlow));
+            _ = uiFlow;
             _frameViewModel = frameViewModel ?? throw new ArgumentNullException(nameof(frameViewModel));
             _modalService = modalService ?? throw new ArgumentNullException(nameof(modalService));
             Formatter = formatter ?? throw new ArgumentNullException(nameof(formatter));
@@ -44,8 +44,7 @@ namespace SUIF.Showcase.Windows.Modals
 
         public void Dismiss()
         {
-            _frameViewModel.SetModalState(false);
-            _uiFlow.Close<ModalDialogView>();
+            _frameViewModel.CloseModal();
         }
     }
 }
