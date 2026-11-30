@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: UI_Data_Modules
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: UI_Data_Modules
+  m_GUID: c683812856a97d6458d3796c4cd86a43
+  m_SerializeEntries:
+  - m_GUID: 0a966536f86ab09488500c8f78d3d39d
+    m_Address: Showcase/Data/RecycledListCatalog
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0c01326a78a787540bcc6d7984f7bfc2
+    m_Address: Showcase/Data/ModalsCatalog
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1247515020a342344bd4a87cd0f438b5
+    m_Address: Showcase/Data/InventoryCatalog
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2e94faca29369bf41ab5bc0e4a25ec33
+    m_Address: Showcase/Data/LifecycleCatalog
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 705f695ca83e0a4429d67ff67a8e3b83
+    m_Address: Showcase/Data/CounterCatalog
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: b36e86ceff3c7dd49a695f6f24cc6767, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: c4b7240a1fb61ca459ffa8eed6f80098, type: 2}
+    - {fileID: 11400000, guid: a9aa9f22bfd4d164fb86650d06ab136d, type: 2}
+    m_SchemaDisplayOrder:
+    - UI_Data_Modules_BundledAssetGroupSchema
+    - UI_Data_Modules_ContentUpdateGroupSchema
+  m_IncludeInBuild: 1
+  m_IncludeInBuildMigrated: 1

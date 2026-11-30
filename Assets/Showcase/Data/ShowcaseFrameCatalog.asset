@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd0fa9e60e338ef4aaaa4d834b2bb95b, type: 3}
+  m_Name: ShowcaseFrameCatalog
+  m_EditorClassIdentifier: Showcase::SUIF.Showcase.Data.ShowcaseFrameCatalog
+  _modules:
+  - key: 0
+    value:
+      NavNumber: 0
+      Title: '[ NO_ACTIVE_VIEW // IDLE ]'
+      BaseReadout: NONE // IDLE
+      ViewportSubBadge: // STANDBY_BUFFER
+      FooterWindowName: BASE_WINDOW
+  - key: 1
+    value:
+      NavNumber: 1
+      Title: Basic Window Lifecycle
+      BaseReadout: 01_LIFECYCLE
+      ViewportSubBadge: // LIFECYCLE_STATE_MACHINE
+      FooterWindowName: LIFECYCLE_WINDOW
+  - key: 2
+    value:
+      NavNumber: 2
+      Title: MVVM & R3 Reactive Counter
+      BaseReadout: 02_R3_MVVM
+      ViewportSubBadge: // REACTIVE_PROPERTY_STREAM
+      FooterWindowName: COUNTER_WINDOW
+  - key: 3
+    value:
+      NavNumber: 3
+      Title: Virtualized Recycled List
+      BaseReadout: 03_RECYCLED_LIST
+      ViewportSubBadge: // ZERO_ALLOC_SCROLL_POOL
+      FooterWindowName: RECYCLED_LIST_WINDOW
+  - key: 4
+    value:
+      NavNumber: 4
+      Title: '[ NO_ACTIVE_VIEW // IDLE ]'
+      BaseReadout: NONE // IDLE
+      ViewportSubBadge: // STANDBY_BUFFER
+      FooterWindowName: BASE_WINDOW
+  - key: 5
+    value:
+      NavNumber: 5
+      Title: INVENTORY
+      BaseReadout: 05_INVENTORY
+      ViewportSubBadge: // TACTICAL_GRID_STORAGE
+      FooterWindowName: INVENTORY_WINDOW
+  - key: 6
+    value:
+      NavNumber: 6
+      Title: Dynamic Theme Switcher
+      BaseReadout: 06_THEME_MATRIX
+      ViewportSubBadge: // GLOBAL_SHADER_PALETTE
+      FooterWindowName: THEME_MATRIX_WINDOW
+  _themes:
+  - key: 0
+    value:
+      CssClass: theme-mono
+      DisplayName: MONO
+  - key: 1
+    value:
+      CssClass: theme-cyan
+      DisplayName: CYAN
+  - key: 2
+    value:
+      CssClass: theme-crimson
+      DisplayName: CRIMSON
+  - key: 3
+    value:
+      CssClass: theme-amber
+      DisplayName: AMBER
+  _copy:
+    OpenStateText: open
+    ClosedStateText: closed
+    CloseModalHint: CLS // OVR
+    CloseWindowHint: CLS // WIN
+    ModalMountedTelemetry: 'MOUNTED [1]'
+    ModalStandbyTelemetry: 'STANDBY [0]'
+    LayerTagPrefix: 'LAYER_Z // '
+    LayerBaseModalSuffix: _BASE + MODAL_999
+    LayerBaseSuffix: _BASE_100
+    ViewportIdPrefix: VIEWPORT_0
+    StandbyCoordsText: 'BASE_STATE: STANDBY'
+    ActiveCoordsText: 'BASE_STATE: ACTIVE'
+    OverlayCoordsBasePrefix: 'BASE: '
+    OverlayCoordsSuffix: ' // OVERLAY: MODALS_04'
+    FooterOpenedPrefix: 'OPENED // '
+    FooterClosedText: CLOSED // BASE_WINDOW
+    FooterModalMountedText: MOUNTED // MODAL_OVERLAY
+    FooterModalUnmountedText: UNMOUNTED // MODAL_OVERLAY
+    FooterBenchmarkRunningText: BENCHMARK // RECORDING
+    FooterBenchmarkDoneText: BENCHMARK // COMPLETED
+    FooterReadyText: STATE_SYNC // READY
+    BenchmarkActiveText: TESTING...
+    BenchmarkIdleText: RUN BENCHMARK
+    SpinnerGlyphs:
+    - '[|]'
+    - '[/]'
+    - '[-]'
+    - '[\]'
+    LoadingPreloadingPrefix: 'PRELOADING // '
+    LoadingCompletedPrefix: 'READY // '
+    LoadingStandbyPrefix: 'STANDBY // '

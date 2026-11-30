@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 10b999c7c6a723742ac7816c9df8f581, type: 3}
+  m_Name: ShowcaseModalsCatalog
+  m_EditorClassIdentifier: Showcase::SUIF.Showcase.Data.ShowcaseModalsCatalog
+  _depthPrefix: 'DEPTH: '
+  _presets:
+  - key: PopupIntercept
+    value:
+      Title: DANGER // POPUP_INTERCEPT
+      Body: This modal layer is non-destructively mounted over the active base window. Underlying reactive streams and lifecycle states remain preserved in memory.
+  - key: MemoryPurge
+    value:
+      Title: CONFIRM // MEMORY_PURGE_0x04
+      Body: Verify zero-allocation pool flush before unmounting active SUIF container. Modal stack isolates user input until resolved.
+  - key: OverlayPriority
+    value:
+      Title: SYSTEM_ALERT // OVERLAY_PRIORITY
+      Body: High-priority FUI notification injected at Z-Layer 999. Base window continues rendering beneath the scanline backdrop.

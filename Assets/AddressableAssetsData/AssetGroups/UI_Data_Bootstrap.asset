@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: UI_Data_Bootstrap
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: UI_Data_Bootstrap
+  m_GUID: a378ef0d26392974e86584bf71bf8031
+  m_SerializeEntries:
+  - m_GUID: 3217ed1fcd87ccd499282cdb6c5238e2
+    m_Address: Showcase/Data/FrameCatalog
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 631ca970b14437f4cbd81405dda8651b
+    m_Address: Showcase/Data/TahoeCatalog
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7d473404a818d414f97dfa981cc53fec
+    m_Address: Showcase/Data/HubCatalog
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: b36e86ceff3c7dd49a695f6f24cc6767, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 516c62249e79b5e489aa13156cf7c1c6, type: 2}
+    - {fileID: 11400000, guid: 11cae545fc30468488ba68d641f7c5d2, type: 2}
+    m_SchemaDisplayOrder:
+    - UI_Data_Bootstrap_BundledAssetGroupSchema
+    - UI_Data_Bootstrap_ContentUpdateGroupSchema
+  m_IncludeInBuild: 1
+  m_IncludeInBuildMigrated: 1
