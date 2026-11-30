@@ -19,9 +19,6 @@ namespace SUIF.Showcase.Tahoe
         private const string ActiveClass = "is-active";
         private const string SelectedClass = "is-selected";
         private const int WindowCount = 7;
-        private const int RecycledRowCount = 60;
-        private const int Inv6SlotCount = 6;
-        private const int Inv100SlotCount = 100;
 
         [UQuery("btn-tahoe-back")] private Button _btnBack;
         [UQuery("btn-tahoe-open-all")] private Button _btnOpenAll;
@@ -113,8 +110,8 @@ namespace SUIF.Showcase.Tahoe
         private readonly VisualElement[] _dragHandles = new VisualElement[WindowCount];
         private readonly Button[] _navButtons = new Button[WindowCount];
         private readonly Vector2[] _windowOffsets = new Vector2[WindowCount];
-        private readonly Button[] _inv6Buttons = new Button[Inv6SlotCount];
-        private readonly Button[] _inv100Buttons = new Button[Inv100SlotCount];
+        private Button[] _inv6Buttons = System.Array.Empty<Button>();
+        private Button[] _inv100Buttons = System.Array.Empty<Button>();
 
         private FixedTextSlot _fpsSlot;
         private FixedTextSlot _dcSlot;
@@ -261,14 +258,25 @@ namespace SUIF.Showcase.Tahoe
 
         private void RegisterIcons()
         {
-            RegisterIcon(_iconLifecycle, HubVectorIconKind.TahoeLifecycle, new Color(0.22f, 0.74f, 0.97f, 1f));
-            RegisterIcon(_iconCounter, HubVectorIconKind.TahoeCounter, new Color(0.51f, 0.55f, 0.97f, 1f));
-            RegisterIcon(_iconList, HubVectorIconKind.TahoeRecycledList, new Color(0.18f, 0.83f, 0.75f, 1f));
-            RegisterIcon(_iconModals, HubVectorIconKind.TahoeModals, new Color(0.98f, 0.44f, 0.52f, 1f));
-            RegisterIcon(_iconInv6, HubVectorIconKind.TahoeInv6, new Color(0.98f, 0.75f, 0.14f, 1f));
-            RegisterIcon(_iconInv100, HubVectorIconKind.TahoeInv100, new Color(0.98f, 0.57f, 0.24f, 1f));
-            RegisterIcon(_iconThemes, HubVectorIconKind.TahoeThemes, new Color(0.75f, 0.52f, 0.99f, 1f));
-            RegisterIcon(_emptyIcon, HubVectorIconKind.TahoeDesktopCommand, new Color(0.65f, 0.72f, 0.85f, 0.65f));
+            var windows = ViewModel.TahoeCatalog.Windows;
+            RegisterIcon(_iconLifecycle, HubVectorIconKind.TahoeLifecycle, GetWindowIconColor(windows, TahoeWindowId.Lifecycle));
+            RegisterIcon(_iconCounter, HubVectorIconKind.TahoeCounter, GetWindowIconColor(windows, TahoeWindowId.Counter));
+            RegisterIcon(_iconList, HubVectorIconKind.TahoeRecycledList, GetWindowIconColor(windows, TahoeWindowId.RecycledList));
+            RegisterIcon(_iconModals, HubVectorIconKind.TahoeModals, GetWindowIconColor(windows, TahoeWindowId.Modals));
+            RegisterIcon(_iconInv6, HubVectorIconKind.TahoeInv6, GetWindowIconColor(windows, TahoeWindowId.Inventory6));
+            RegisterIcon(_iconInv100, HubVectorIconKind.TahoeInv100, GetWindowIconColor(windows, TahoeWindowId.Inventory100));
+            RegisterIcon(_iconThemes, HubVectorIconKind.TahoeThemes, GetWindowIconColor(windows, TahoeWindowId.Themes));
+            RegisterIcon(_emptyIcon, HubVectorIconKind.TahoeDesktopCommand, ViewModel.TahoeCatalog.Copy.EmptyIconColor);
+        }
+
+        private static Color GetWindowIconColor(SUIF.Common.ReadOnlyCatalogCache<TahoeWindowId, TahoeWindowDto> windows, TahoeWindowId id)
+        {
+            if (windows != null && windows.TryGet(id, out var dto))
+            {
+                return dto.IconColor;
+            }
+
+            return Color.white;
         }
 
         private void RegisterIcon(VisualElement element, HubVectorIconKind kind, Color color)
@@ -281,16 +289,14 @@ namespace SUIF.Showcase.Tahoe
 
         private void InitializeWindowPositions()
         {
-            _windowOffsets[0] = new Vector2(20f, 18f);
-            _windowOffsets[1] = new Vector2(420f, 22f);
-            _windowOffsets[2] = new Vector2(36f, 170f);
-            _windowOffsets[3] = new Vector2(470f, 174f);
-            _windowOffsets[4] = new Vector2(72f, 290f);
-            _windowOffsets[5] = new Vector2(450f, 280f);
-            _windowOffsets[6] = new Vector2(240f, 340f);
-
+            var windows = ViewModel.TahoeCatalog.Windows;
             for (int i = 0; i < WindowCount; i++)
             {
+                if (windows != null && windows.TryGet((TahoeWindowId)i, out var dto))
+                {
+                    _windowOffsets[i] = dto.InitialOffset;
+                }
+
                 if (_windows[i] != null)
                 {
                     _windows[i].style.translate = new Translate(_windowOffsets[i].x, _windowOffsets[i].y);
@@ -306,7 +312,8 @@ namespace SUIF.Showcase.Tahoe
             }
 
             var formatter = ViewModel.Formatter;
-            for (int i = 0; i < RecycledRowCount; i++)
+            int rowCount = ViewModel.TahoeCatalog.Copy.RecycledRowCount;
+            for (int i = 0; i < rowCount; i++)
             {
                 var row = new VisualElement();
                 row.AddToClassList("tahoe-list-row");
@@ -343,13 +350,14 @@ namespace SUIF.Showcase.Tahoe
                 return;
             }
 
-            var items = ViewModel.Inventory6Items;
-            var formatter = ViewModel.Formatter;
-            int count = Mathf.Min(Inv6SlotCount, items.Length);
+            int maxSlots = ViewModel.TahoeCatalog.Copy.Inv6SlotCount;
+            int count = Mathf.Min(maxSlots, ViewModel.InventoryCount);
+            _inv6Buttons = count > 0 ? new Button[count] : System.Array.Empty<Button>();
 
             for (int i = 0; i < count; i++)
             {
                 int slotIndex = i;
+                var item = ViewModel.GetInventoryItem(i);
                 var btn = new Button();
                 btn.name = i switch
                 {
@@ -367,12 +375,12 @@ namespace SUIF.Showcase.Tahoe
                 catLabel.AddToClassList("tahoe-inv6-cat");
                 catLabel.AddToClassList("font-mono-fui");
                 catLabel.pickingMode = PickingMode.Ignore;
-                catLabel.text = FormatOnce(items[i].Category, formatter.InventoryCategory);
+                catLabel.text = item.Category;
 
                 var nameLabel = new Label();
                 nameLabel.AddToClassList("tahoe-inv6-name");
                 nameLabel.pickingMode = PickingMode.Ignore;
-                nameLabel.text = FormatOnce(items[i].Code, formatter.InventoryName);
+                nameLabel.text = item.Name;
 
                 btn.Add(catLabel);
                 btn.Add(nameLabel);
@@ -390,7 +398,10 @@ namespace SUIF.Showcase.Tahoe
             }
 
             var formatter = ViewModel.Formatter;
-            for (int i = 0; i < Inv100SlotCount; i++)
+            int slotCount = ViewModel.TahoeCatalog.Copy.Inv100SlotCount;
+            _inv100Buttons = slotCount > 0 ? new Button[slotCount] : System.Array.Empty<Button>();
+
+            for (int i = 0; i < slotCount; i++)
             {
                 int slotIndex = i;
                 var btn = new Button();
@@ -603,10 +614,14 @@ namespace SUIF.Showcase.Tahoe
             bool themeChanged = state.Theme != _lastTheme;
             _lastTheme = state.Theme;
 
-            VisualElement.RemoveFromClassList("theme-tahoe-dark");
-            VisualElement.RemoveFromClassList("theme-tahoe-white");
-            VisualElement.RemoveFromClassList("theme-tahoe-indigo");
-            VisualElement.RemoveFromClassList("theme-tahoe-crimson");
+            var themes = ViewModel.TahoeCatalog.Themes;
+            if (themes != null)
+            {
+                for (int i = 0; i < themes.Count; i++)
+                {
+                    VisualElement.RemoveFromClassList(themes[i].CssClass);
+                }
+            }
             VisualElement.AddToClassList(formatter.GetTahoeThemeCssClass(state.Theme));
 
             if (themeChanged)
@@ -668,7 +683,7 @@ namespace SUIF.Showcase.Tahoe
 
             _stageHeaderSlot?.SetWritten(state, formatter.TahoeStageHeader);
 
-            for (int i = 0; i < Inv100SlotCount; i++)
+            for (int i = 0; i < _inv100Buttons.Length; i++)
             {
                 SetClass(_inv100Buttons[i], SelectedClass, i == state.Inventory100SelectedIndex);
             }
@@ -707,23 +722,22 @@ namespace SUIF.Showcase.Tahoe
 
         private void ApplyInv6(InventoryViewDto dto)
         {
-            var items = ViewModel.Inventory6Items;
-            if (items.Length == 0)
+            int count = ViewModel.InventoryCount;
+            if (count == 0)
             {
                 return;
             }
 
-            int idx = Mathf.Clamp(dto.SelectedIndex, 0, items.Length - 1);
-            for (int i = 0; i < Inv6SlotCount; i++)
+            int idx = Mathf.Clamp(dto.SelectedIndex, 0, count - 1);
+            for (int i = 0; i < _inv6Buttons.Length; i++)
             {
                 SetClass(_inv6Buttons[i], SelectedClass, i == idx);
             }
 
-            var item = items[idx];
-            var formatter = ViewModel.Formatter;
-            _inv6TitleSlot?.SetWritten(item.Code, formatter.InventoryName);
-            _inv6DescSlot?.SetWritten(item.Code, formatter.InventoryDescription);
-            _inv6RaritySlot?.SetWritten(item.Rarity, formatter.InventoryRarityBadge);
+            var item = ViewModel.GetInventoryItem(idx);
+            _inv6TitleSlot?.SetText(item.Name);
+            _inv6DescSlot?.SetText(item.Description);
+            _inv6RaritySlot?.SetText(item.RarityBadge);
         }
 
         private void ApplyTelemetry(FrameTelemetryDto dto)

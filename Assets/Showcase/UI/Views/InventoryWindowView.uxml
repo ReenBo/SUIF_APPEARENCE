@@ -18,12 +18,17 @@
 
             <ui:VisualElement class="fui-inventory-inspector">
                 <ui:VisualElement>
-                    <ui:VisualElement style="flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <ui:VisualElement style="flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                         <ui:Label text="ITEM_INSPECTOR" style="font-size: 8px; color: var(--cyber-cyan); letter-spacing: 1px;" />
                         <ui:Label name="inventory-inspector-rarity" text="[LEGENDARY]" style="font-size: 8px; color: var(--cyber-cyan); letter-spacing: 1px;" />
                     </ui:VisualElement>
-                    <ui:Label name="inventory-inspector-name" text="SANDEVISTAN MK.4" class="fui-inspector-name" />
-                    <ui:Label name="inventory-inspector-power" text="TIME_DILATION // +85%" class="fui-inspector-power" />
+                    <ui:VisualElement style="flex-direction: row; align-items: center; margin-bottom: 6px;">
+                        <ui:VisualElement name="inventory-inspector-icon" class="fui-inventory-inspector__icon" />
+                        <ui:VisualElement style="flex-grow: 1; flex-shrink: 1;">
+                            <ui:Label name="inventory-inspector-name" text="SANDEVISTAN MK.4" class="fui-inspector-name" />
+                            <ui:Label name="inventory-inspector-power" text="TIME_DILATION // +85%" class="fui-inspector-power" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
                     <ui:Label name="inventory-inspector-desc" text="Operating system cyberware slowing down time by 85% for 16 seconds while increasing all critical damage." class="fui-inspector-desc" />
                 </ui:VisualElement>
 
@@ -32,4 +37,3 @@
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
-

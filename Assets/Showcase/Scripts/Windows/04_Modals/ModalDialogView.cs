@@ -1,3 +1,4 @@
+using Cysharp.Text;
 using SUIF.Attributes;
 using SUIF.Binding;
 using SUIF.R3.Base;
@@ -10,6 +11,8 @@ namespace SUIF.Showcase.Windows.Modals
     [UIView("ModalDialogView", SUIF.API.UILayer.Popups, UILoadingMode.Cached, false, true)]
     public sealed class ModalDialogView : BaseReactiveDataView<ModalDialogViewModel, ModalViewDto>
     {
+        private static readonly FixedTextWriter<(string Prefix, int Depth)> DepthWriter = WriteDepth;
+
         [UQuery("modal-stack-counter")] private Label _stackCounter;
         [UQuery("modal-alert-title")] private Label _alertTitle;
         [UQuery("modal-body-message")] private Label _bodyMessage;
@@ -40,10 +43,15 @@ namespace SUIF.Showcase.Windows.Modals
 
         protected override void RenderData(ModalViewDto dto)
         {
-            var formatter = ViewModel.Formatter;
-            _stackCounterSlot?.SetWritten(dto.Depth, formatter.ModalDepth);
-            _alertTitleSlot?.SetWritten(dto.Preset, formatter.ModalTitle);
-            _bodyMessageSlot?.SetWritten(dto.Preset, formatter.ModalBody);
+            _stackCounterSlot?.SetWritten((ViewModel.DepthPrefix, dto.Depth), DepthWriter);
+            _alertTitleSlot?.SetText(dto.ActivePreset.Title);
+            _bodyMessageSlot?.SetText(dto.ActivePreset.Body);
+        }
+
+        private static void WriteDepth(ref Utf16ValueStringBuilder sb, (string Prefix, int Depth) state)
+        {
+            sb.Append(state.Prefix);
+            sb.Append(state.Depth);
         }
     }
 }

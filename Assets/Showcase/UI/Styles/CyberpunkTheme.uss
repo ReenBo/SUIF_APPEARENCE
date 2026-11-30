@@ -1304,6 +1304,36 @@
     align-self: flex-start;
 }
 
+.fui-inventory-slot__body {
+    flex-direction: row;
+    align-items: center;
+}
+
+.fui-inventory-slot__icon {
+    width: 24px;
+    height: 24px;
+    margin-right: 6px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.fui-inventory-slot__meta {
+    flex-grow: 1;
+    flex-shrink: 1;
+    justify-content: space-between;
+}
+
+.fui-inventory-inspector__icon {
+    width: 36px;
+    height: 36px;
+    margin-right: 8px;
+    flex-shrink: 0;
+    border-width: 1px;
+    border-color: rgba(0, 240, 255, 0.35);
+    background-color: rgba(0, 240, 255, 0.05);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
 .fui-inventory-inspector {
     flex-grow: 1;
     margin-left: 14px;
