@@ -71,7 +71,12 @@
   - Replaced hardcoded data across all Showcase modules with 8 Addressables `ScriptableObject` catalogs (`[SerializeField] Dictionary`) in `UI_Data_Bootstrap` and `UI_Data_Modules` (`Pack Together`), plus `ShowcaseInventoryIcons.spriteatlasv2` and URP UITK ShaderGraph `ShowcaseInventoryIcon.mat`.
   - Migrated all Services, `ShowcaseTextFormatter`, ViewModels, and Views (`InventoryWindowView`, `ModalDialogView`, `RecycledListWindowView`, `MacOSTahoeView`) to ref-counted DTO leases (`23/23` EditMode tests, PlayMode RefCount `0 -> 1 -> 0` + `game_view` verified).
   - Evolved `.agents` (`2892b2b`) with `rules/suif-addressables-dto.md`, updated `rules/unity-cli-standard.md`, and `subagents/code-reviewer.md`.
-- [ ] **Next**: Merge `feature/addressables-so-dto-system` into `develop` across `SUIF` and `SUIF_APPEARENCE`.
+- [x] **[perf/macos-tahoe-draw-calls]**: Reduced `MacOSTahoeView` UI Toolkit Draw Calls from `7 DC` (default) / `21 DC` (`Open All`) down to **`1 DC` everywhere** (`drawRangeCallCount = 1`, `materialSetCount = 1`, `stencilRefChanges = 1`):
+  - Removed stencil-masking `overflow: hidden` from `.tahoe-shell`, `.tahoe-nav-label`, `.tahoe-window-stage`, and `.tahoe-floating-window` in `MacOSTahoe.uss`, and clamped floating window Y-drag by full `win.layout.height` in reusable `FloatingWindowDragController` (`Assets/Showcase/Scripts/Common/FloatingWindowDragController.cs`).
+  - Replaced both `ScrollView` controls (`tahoe-list-scroll`, `tahoe-inv100-scroll`) in `MacOSTahoeView.uxml` with pooled zero-scissor virtual viewports (`7` rows instead of `60`, `20` inventory slots instead of `100`) driven by `VirtualScrollMath` (`Assets/Showcase/Scripts/Common/VirtualScrollMath.cs`), `VirtualViewportController<TSlot>` (`Assets/Showcase/Scripts/Common/VirtualViewportController.cs`), and `TahoeDesktopService` scroll state — eliminating all `PushView`/`PopView` splits and `UIR Dynamic Atlas` arrow textures.
+  - Extracted `FixedTextSlotGroup` (`Assets/Showcase/Scripts/Common/FixedTextSlotGroup.cs`) with deferred post-style tint refresh (`ExecuteLater(16)`) so `FixedTextSlot` labels update vertex tints accurately across runtime theme switches (`Dark`, `White`, `Indigo`, `Crimson`).
+  - Verified `25/25` EditMode tests passing and `game_view` PlayMode visual fidelity across `Dark`, `White`, `Indigo`, and `Open All` (`1 DC`).
+- [ ] **Next**: Review and commit/merge `perf/macos-tahoe-draw-calls` into `develop`.
 
 ---
 
@@ -106,6 +111,6 @@
 
 ## 📜 4. Last Session Log
 
-* **Date**: 2026-11-24
+* **Date**: 2026-12-02
 * **Role**: Primary Agent / Orchestrator
-* **Summary**: Completed `perf/uitk-font-batching` across `SUIF`, `.agents`, and `SUIF_APPEARENCE`: resolved Unity 6.6 ATG `Static` font incompatibility by switching `Schiffbauer-Regular SDF.asset` to pre-populated `Dynamic` (`1024x1024`, `pad=6`, `165` glyphs, `multiAtlas=False`), removed 9 unbaked UXML symbols, wired `ShowcasePanelTextSettings.asset` + `-unity-font-definition`, verified single-atlas Play Mode rendering (`0` OS fallbacks, `US.dc=2`, `0` console warnings/errors, `16/16` EditMode tests), and updated all AI/human rules.
+* **Summary**: Completed `perf/macos-tahoe-draw-calls`: eliminated stencil masks (`overflow: hidden`) and `ScrollView` scissor clips (`PushView`/`PopView`) in `MacOSTahoeView`, introduced reusable `VirtualScrollMath`, `VirtualViewportController<TSlot>`, `FloatingWindowDragController`, and `FixedTextSlotGroup`, fixed deferred `FixedTextSlot` theme re-tinting on `Tahoe White`, and verified `1 DC` (`drawRangeCallCount = 1`) across default, `Open All`, scrolled, and themed states (`25/25` EditMode tests + `game_view`).
