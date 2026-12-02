@@ -113,7 +113,6 @@
     border-bottom-color: var(--tahoe-border-glass);
     padding: 20px 24px;
     flex-direction: column;
-    overflow: hidden;
     transition-property: background-color, border-color;
     transition-duration: 0.25s;
 }
@@ -355,8 +354,6 @@
     color: var(--tahoe-text-primary);
     -unity-font-style: bold;
     flex-shrink: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .tahoe-info-card {
@@ -421,7 +418,6 @@
     background-color: var(--tahoe-stage-bg);
     border-width: 1px;
     border-color: var(--tahoe-border-glass);
-    overflow: hidden;
 }
 
 .tahoe-empty-state {
@@ -468,7 +464,6 @@
     border-left-color: var(--tahoe-border-glass);
     border-right-color: var(--tahoe-border-glass);
     border-bottom-color: var(--tahoe-border-glass);
-    overflow: hidden;
 }
 
 .tahoe-floating-window.is-focused {
@@ -609,16 +604,47 @@
     color: #ffffff;
 }
 
-.tahoe-scroll-list {
+.tahoe-virtual-list-shell {
+    flex-direction: row;
     height: 220px;
 }
 
+.tahoe-virtual-list-viewport {
+    flex-grow: 1;
+    flex-direction: column;
+    margin-right: 6px;
+}
+
+.tahoe-vscroll-track {
+    position: relative;
+    width: 8px;
+    border-radius: 4px;
+    background-color: var(--tahoe-bg-surface);
+    flex-shrink: 0;
+}
+
+.tahoe-vscroll-thumb {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 8px;
+    height: 48px;
+    border-radius: 4px;
+    background-color: var(--tahoe-text-muted);
+}
+
+.tahoe-vscroll-track:hover .tahoe-vscroll-thumb,
+.tahoe-vscroll-thumb.is-dragging {
+    background-color: var(--tahoe-text-secondary);
+}
+
 .tahoe-list-row {
+    height: 27px;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 5px 10px;
-    margin-bottom: 5px;
+    padding: 3px 10px;
+    margin-bottom: 4px;
     border-radius: 8px;
     background-color: var(--tahoe-bg-surface);
     border-width: 1px;
@@ -739,14 +765,18 @@
     margin-bottom: 2px;
 }
 
-.tahoe-inv100-scroll {
+.tahoe-inv100-shell {
+    flex-direction: row;
     height: 205px;
     margin-bottom: 10px;
 }
 
-.tahoe-inv100-grid {
+.tahoe-inv100-viewport {
+    flex-grow: 1;
     flex-direction: row;
     flex-wrap: wrap;
+    align-content: flex-start;
+    margin-right: 6px;
 }
 
 .tahoe-inv100-slot {

@@ -171,7 +171,12 @@
                                 <ui:Button name="tahoe-close-list" text="X" class="tahoe-win-close" />
                             </ui:VisualElement>
                             <ui:VisualElement class="tahoe-win-body">
-                                <ui:ScrollView name="tahoe-list-scroll" class="tahoe-scroll-list" />
+                                <ui:VisualElement name="tahoe-list-shell" class="tahoe-virtual-list-shell">
+                                    <ui:VisualElement name="tahoe-list-viewport" class="tahoe-virtual-list-viewport" />
+                                    <ui:VisualElement name="tahoe-list-track" class="tahoe-vscroll-track">
+                                        <ui:VisualElement name="tahoe-list-thumb" class="tahoe-vscroll-thumb" picking-mode="Ignore" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>
 
@@ -234,9 +239,12 @@
                                 <ui:Button name="tahoe-close-inv100" text="X" class="tahoe-win-close" />
                             </ui:VisualElement>
                             <ui:VisualElement class="tahoe-win-body">
-                                <ui:ScrollView name="tahoe-inv100-scroll" class="tahoe-inv100-scroll">
-                                    <ui:VisualElement name="tahoe-inv100-grid" class="tahoe-inv100-grid" />
-                                </ui:ScrollView>
+                                <ui:VisualElement name="tahoe-inv100-shell" class="tahoe-inv100-shell">
+                                    <ui:VisualElement name="tahoe-inv100-viewport" class="tahoe-inv100-viewport" />
+                                    <ui:VisualElement name="tahoe-inv100-track" class="tahoe-vscroll-track">
+                                        <ui:VisualElement name="tahoe-inv100-thumb" class="tahoe-vscroll-thumb" picking-mode="Ignore" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
                                 <ui:VisualElement class="tahoe-card-box">
                                     <ui:VisualElement class="tahoe-card-col">
                                         <ui:Label name="tahoe-inv100-title" text="SUIF Module #001" class="tahoe-nav-label" />
