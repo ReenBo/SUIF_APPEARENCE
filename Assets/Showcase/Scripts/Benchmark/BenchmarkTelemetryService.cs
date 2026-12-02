@@ -1,5 +1,6 @@
 using System;
 using global::R3;
+using SUIF.API;
 using SUIF.Showcase.Contracts;
 using Unity.Profiling;
 using UnityEngine;
@@ -12,8 +13,12 @@ namespace SUIF.Showcase.Benchmark
         private const int MaxSampleCapacity = 15000;
         private const float SmoothingInterval = 0.5f;
 
+        private readonly IUIRoot _uiRoot;
         private readonly ReactiveProperty<FrameTelemetryDto> _telemetry =
             new(new FrameTelemetryDto(60f, 0, 0, 0f, false));
+#if UNITY_EDITOR
+        private readonly UiToolkitDrawCallSampler _editorUiSampler = new();
+#endif
 
         private readonly float[] _frameSamples = new float[MaxSampleCapacity];
         private int _sampleCount;
@@ -29,8 +34,9 @@ namespace SUIF.Showcase.Benchmark
 
         public ReadOnlyReactiveProperty<FrameTelemetryDto> Telemetry => _telemetry;
 
-        public BenchmarkTelemetryService()
+        public BenchmarkTelemetryService(IUIRoot uiRoot = null)
         {
+            _uiRoot = uiRoot;
             InitializeRecorders();
         }
 
@@ -71,13 +77,29 @@ namespace SUIF.Showcase.Benchmark
         private void PublishMetrics(float fps, bool isRecording)
         {
             var prev = _telemetry.Value;
-            long drawCalls = _drawCallsRecorder.Valid ? _drawCallsRecorder.LastValue : prev.DrawCalls;
-            long batches = _batchesRecorder.Valid ? _batchesRecorder.LastValue : prev.Batches;
+            long drawCalls = ResolveDrawCalls(prev.DrawCalls);
+            long batches = _batchesRecorder.Valid && _batchesRecorder.Count > 0
+                ? _batchesRecorder.LastValue
+                : prev.Batches;
             float memoryMb = _totalMemoryRecorder.Valid
                 ? _totalMemoryRecorder.LastValue / (1024f * 1024f)
                 : GC.GetTotalMemory(false) / (1024f * 1024f);
 
             _telemetry.Value = new FrameTelemetryDto(fps, drawCalls, batches, memoryMb, isRecording);
+        }
+
+        private long ResolveDrawCalls(long previousDrawCalls)
+        {
+#if UNITY_EDITOR
+            var panel = _uiRoot?.Container?.panel;
+            if (_editorUiSampler.TrySample(panel, out long uiDrawCalls))
+            {
+                return uiDrawCalls;
+            }
+#endif
+            return _drawCallsRecorder.Valid && _drawCallsRecorder.Count > 0
+                ? _drawCallsRecorder.LastValue
+                : previousDrawCalls;
         }
 
         public void StartRecording()
@@ -141,6 +163,9 @@ namespace SUIF.Showcase.Benchmark
 
         public void Dispose()
         {
+#if UNITY_EDITOR
+            _editorUiSampler.Reset();
+#endif
             _drawCallsRecorder.Dispose();
             _batchesRecorder.Dispose();
             _totalMemoryRecorder.Dispose();
