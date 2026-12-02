@@ -6,13 +6,14 @@
 [![AI Workflow](https://img.shields.io/badge/AI%20Workflow-v1.4.3-blue.svg)](https://github.com/ReenBo/unity6-ai-workflow)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-*Read in Russian: [README_RU.md](README_RU.md)*
+---> 🌐 **LIVE AUTO-DEPLOYED WEBGL SHOWCASE:** [CLICK TO DEMO](https://suif-showcase.covenant-rimless194.workers.dev/)
+
 
 **SUIF_APPEARENCE** is the live showcase application and engineering proving ground for two companion repositories:
 - **[SUIF (`com.reenbo.suif`)](https://github.com/ReenBo/SUIF)** — Scalable, zero-allocation MVVM UI Toolkit framework for Unity 6+.
 - **[Unity 6 AI Workflow (`.agents`)](https://github.com/ReenBo/unity6-ai-workflow)** — Autonomous Antigravity agent orchestration, architectural guardrails, Unity CLI/MCP verification, and cross-platform CI/CD audit system.
 
-🌐 **Live Auto-Deployed WebGL Showcase:** [https://suif-showcase.covenant-rimless194.workers.dev/](https://suif-showcase.covenant-rimless194.workers.dev/)
+*Read in Russian: [README_RU.md](README_RU.md)*
 
 ---
 
