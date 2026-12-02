@@ -1,9 +1,9 @@
-using Cysharp.Text;
 using SUIF.API;
 using SUIF.Attributes;
 using SUIF.Base;
 using SUIF.Binding;
 using SUIF.R3.Extensions;
+using SUIF.Showcase.Common;
 using SUIF.Showcase.Contracts;
 using SUIF.Showcase.Hub;
 using UnityEngine;
@@ -84,7 +84,10 @@ namespace SUIF.Showcase.Tahoe
         [UQuery("tahoe-counter-inc")] private Button _counterInc;
         [UQuery("tahoe-counter-reset")] private Button _counterReset;
 
-        [UQuery("tahoe-list-scroll")] private ScrollView _listScroll;
+        [UQuery("tahoe-list-shell")] private VisualElement _listShell;
+        [UQuery("tahoe-list-viewport")] private VisualElement _listViewportEl;
+        [UQuery("tahoe-list-track")] private VisualElement _listTrack;
+        [UQuery("tahoe-list-thumb")] private VisualElement _listThumb;
 
         [UQuery("tahoe-modal-sheet")] private VisualElement _modalSheet;
         [UQuery("tahoe-modal-present")] private Button _modalPresent;
@@ -95,8 +98,10 @@ namespace SUIF.Showcase.Tahoe
         [UQuery("tahoe-inv6-desc")] private Label _inv6Desc;
         [UQuery("tahoe-inv6-rarity")] private Label _inv6Rarity;
 
-        [UQuery("tahoe-inv100-scroll")] private ScrollView _inv100Scroll;
-        [UQuery("tahoe-inv100-grid")] private VisualElement _inv100Grid;
+        [UQuery("tahoe-inv100-shell")] private VisualElement _inv100Shell;
+        [UQuery("tahoe-inv100-viewport")] private VisualElement _inv100ViewportEl;
+        [UQuery("tahoe-inv100-track")] private VisualElement _inv100Track;
+        [UQuery("tahoe-inv100-thumb")] private VisualElement _inv100Thumb;
         [UQuery("tahoe-inv100-title")] private Label _inv100Title;
         [UQuery("tahoe-inv100-meta")] private Label _inv100Meta;
         [UQuery("tahoe-inv100-rarity")] private Label _inv100Rarity;
@@ -109,10 +114,9 @@ namespace SUIF.Showcase.Tahoe
         private readonly VisualElement[] _windows = new VisualElement[WindowCount];
         private readonly VisualElement[] _dragHandles = new VisualElement[WindowCount];
         private readonly Button[] _navButtons = new Button[WindowCount];
-        private readonly Vector2[] _windowOffsets = new Vector2[WindowCount];
         private Button[] _inv6Buttons = System.Array.Empty<Button>();
-        private Button[] _inv100Buttons = System.Array.Empty<Button>();
 
+        private FixedTextSlotGroup _slotGroup;
         private FixedTextSlot _fpsSlot;
         private FixedTextSlot _dcSlot;
         private FixedTextSlot _stageHeaderSlot;
@@ -126,15 +130,16 @@ namespace SUIF.Showcase.Tahoe
         private FixedTextSlot _inv100MetaSlot;
         private FixedTextSlot _inv100RaritySlot;
 
+        private FloatingWindowDragController _dragController;
+        private VirtualViewportController<RecycledRowSlot> _listViewport;
+        private VirtualViewportController<Inv100Slot> _inv100Viewport;
+
         private int _lastOpenMask;
+        private int _lastInv100Selected = -1;
         private TahoeThemeId _lastTheme = TahoeThemeId.Dark;
-        private int _draggingIndex = -1;
-        private int _dragPointerId = -1;
-        private Vector2 _dragStartPointer;
-        private Vector2 _dragStartOffset;
-        private int _lastListScrollStep;
-        private int _lastInv100ScrollStep;
         private VisualElement _keyRoot;
+        private System.Action _refreshThemeAction;
+        private IVisualElementScheduledItem _themeRefreshSchedule;
 
         public MacOSTahoeView(VisualElement root) : base(root)
         {
@@ -142,12 +147,13 @@ namespace SUIF.Showcase.Tahoe
 
         protected override void Bind()
         {
+            _slotGroup = new FixedTextSlotGroup(Binder);
+            _refreshThemeAction = RefreshThemeTintedSlots;
             CacheWindowArrays();
             RegisterIcons();
-            InitializeWindowPositions();
-            BuildRecycledListRows();
+            InitializeDragController();
+            InitializeVirtualViewports();
             BuildInventory6Slots();
-            BuildInventory100Slots();
 
             if (_btnBack != null) Binder.Bind(_btnBack).ToClick(ViewModel.ReturnToHub);
             if (_btnOpenAll != null) Binder.Bind(_btnOpenAll).ToClick(ViewModel.OpenAllWindows);
@@ -156,20 +162,7 @@ namespace SUIF.Showcase.Tahoe
 
             BindNavigationButtons();
             BindWindowControls();
-            BindWindowFocusAndDrag();
-
-            _fpsSlot = Binder.FixedSlot(_fpsLabel, 14);
-            _dcSlot = Binder.FixedSlot(_dcLabel, 14);
-            _stageHeaderSlot = Binder.FixedSlot(_stageHeader, 48);
-            _benchBadgeSlot = Binder.FixedSlot(_benchBadge, 36);
-            _lifecycleSlot = Binder.FixedSlot(_lifecycleVal, 20);
-            _counterSlot = Binder.FixedSlot(_counterVal, 16);
-            _inv6TitleSlot = Binder.FixedSlot(_inv6Title, 32);
-            _inv6DescSlot = Binder.FixedSlot(_inv6Desc, 84);
-            _inv6RaritySlot = Binder.FixedSlot(_inv6Rarity, 16);
-            _inv100TitleSlot = Binder.FixedSlot(_inv100Title, 28);
-            _inv100MetaSlot = Binder.FixedSlot(_inv100Meta, 28);
-            _inv100RaritySlot = Binder.FixedSlot(_inv100Rarity, 14);
+            RegisterFixedSlots();
 
             Binder.ToData(ViewModel.DesktopState, this, static (dto, view) => view.ApplyDesktopState(dto));
             Binder.ToData(ViewModel.LifecycleState, this, static (dto, view) => view.ApplyLifecycle(dto));
@@ -202,6 +195,9 @@ namespace SUIF.Showcase.Tahoe
 
         private void CleanupCallbacks()
         {
+            _themeRefreshSchedule?.Pause();
+            _themeRefreshSchedule = null;
+
             if (_keyRoot != null)
             {
                 _keyRoot.UnregisterCallback<KeyDownEvent>(OnKeyDown, TrickleDown.TrickleDown);
@@ -211,22 +207,6 @@ namespace SUIF.Showcase.Tahoe
 
             VisualElement.UnregisterCallback<AttachToPanelEvent>(OnAttachToPanel);
             VisualElement.UnregisterCallback<DetachFromPanelEvent>(OnDetachFromPanel);
-
-            for (int i = 0; i < WindowCount; i++)
-            {
-                if (_windows[i] != null)
-                {
-                    _windows[i].UnregisterCallback<PointerDownEvent>(OnWindowPointerDown);
-                }
-
-                if (_dragHandles[i] != null)
-                {
-                    _dragHandles[i].UnregisterCallback<PointerDownEvent>(OnDragPointerDown);
-                    _dragHandles[i].UnregisterCallback<PointerMoveEvent>(OnDragPointerMove);
-                    _dragHandles[i].UnregisterCallback<PointerUpEvent>(OnDragPointerUp);
-                    _dragHandles[i].UnregisterCallback<PointerCaptureOutEvent>(OnDragCaptureOut);
-                }
-            }
         }
 
         private void CacheWindowArrays()
@@ -254,6 +234,22 @@ namespace SUIF.Showcase.Tahoe
             _navButtons[4] = _navInv6;
             _navButtons[5] = _navInv100;
             _navButtons[6] = _navThemes;
+        }
+
+        private void RegisterFixedSlots()
+        {
+            _fpsSlot = _slotGroup.Add(_fpsLabel, 14);
+            _dcSlot = _slotGroup.Add(_dcLabel, 14);
+            _stageHeaderSlot = _slotGroup.Add(_stageHeader, 48);
+            _benchBadgeSlot = _slotGroup.Add(_benchBadge, 36);
+            _lifecycleSlot = _slotGroup.Add(_lifecycleVal, 20);
+            _counterSlot = _slotGroup.Add(_counterVal, 16);
+            _inv6TitleSlot = _slotGroup.Add(_inv6Title, 32);
+            _inv6DescSlot = _slotGroup.Add(_inv6Desc, 84);
+            _inv6RaritySlot = _slotGroup.Add(_inv6Rarity, 16);
+            _inv100TitleSlot = _slotGroup.Add(_inv100Title, 28);
+            _inv100MetaSlot = _slotGroup.Add(_inv100Meta, 28);
+            _inv100RaritySlot = _slotGroup.Add(_inv100Rarity, 14);
         }
 
         private void RegisterIcons()
@@ -287,60 +283,114 @@ namespace SUIF.Showcase.Tahoe
             }
         }
 
-        private void InitializeWindowPositions()
+        private void InitializeDragController()
         {
+            if (_windowStage == null)
+            {
+                return;
+            }
+
+            _dragController = new FloatingWindowDragController(
+                _windowStage,
+                _windows,
+                _dragHandles,
+                index => ViewModel.OpenOrFocusWindow((TahoeWindowId)index));
+            AddDisposable(_dragController);
+
             var windows = ViewModel.TahoeCatalog.Windows;
             for (int i = 0; i < WindowCount; i++)
             {
                 if (windows != null && windows.TryGet((TahoeWindowId)i, out var dto))
                 {
-                    _windowOffsets[i] = dto.InitialOffset;
-                }
-
-                if (_windows[i] != null)
-                {
-                    _windows[i].style.translate = new Translate(_windowOffsets[i].x, _windowOffsets[i].y);
+                    _dragController.SetInitialOffset(i, dto.InitialOffset);
                 }
             }
         }
 
-        private void BuildRecycledListRows()
+        private void InitializeVirtualViewports()
         {
-            if (_listScroll == null)
+            if (_listShell != null && _listViewportEl != null && _listTrack != null && _listThumb != null)
             {
-                return;
+                int visibleRows = ViewModel.ListVisibleRows;
+                _listViewport = new VirtualViewportController<RecycledRowSlot>(
+                    _listShell,
+                    _listViewportEl,
+                    _listTrack,
+                    _listThumb,
+                    visibleRows,
+                    visibleRows,
+                    CreateRecycledRowSlot,
+                    ViewModel.ScrollRecycledList,
+                    ViewModel.SetRecycledListScrollNormalized);
+                AddDisposable(_listViewport);
             }
 
-            var formatter = ViewModel.Formatter;
-            int rowCount = ViewModel.TahoeCatalog.Copy.RecycledRowCount;
-            for (int i = 0; i < rowCount; i++)
+            if (_inv100Shell != null && _inv100ViewportEl != null && _inv100Track != null && _inv100Thumb != null)
             {
-                var row = new VisualElement();
-                row.AddToClassList("tahoe-list-row");
-
-                var left = new VisualElement();
-                left.AddToClassList("tahoe-list-row-left");
-
-                var idxLabel = new Label();
-                idxLabel.AddToClassList("tahoe-list-idx");
-                idxLabel.AddToClassList("font-mono-fui");
-                idxLabel.text = FormatOnce(i, formatter.TahoeListRowIndex);
-
-                var titleLabel = new Label();
-                titleLabel.AddToClassList("tahoe-list-title");
-                titleLabel.text = FormatOnce(i, formatter.TahoeListRowTitle);
-
-                var slotBadge = new Label();
-                slotBadge.AddToClassList("tahoe-list-slot");
-                slotBadge.AddToClassList("font-mono-fui");
-                slotBadge.text = FormatOnce(i, formatter.TahoeListRowSlot);
-
-                left.Add(idxLabel);
-                left.Add(titleLabel);
-                row.Add(left);
-                row.Add(slotBadge);
-                _listScroll.Add(row);
+                int visibleRows = ViewModel.Inv100VisibleRows;
+                int slotCount = visibleRows * ViewModel.Inv100Columns;
+                _inv100Viewport = new VirtualViewportController<Inv100Slot>(
+                    _inv100Shell,
+                    _inv100ViewportEl,
+                    _inv100Track,
+                    _inv100Thumb,
+                    visibleRows,
+                    slotCount,
+                    CreateInv100Slot,
+                    ViewModel.ScrollInv100,
+                    ViewModel.SetInv100ScrollNormalized);
+                AddDisposable(_inv100Viewport);
             }
+        }
+
+        private RecycledRowSlot CreateRecycledRowSlot(int index)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("tahoe-list-row");
+
+            var left = new VisualElement();
+            left.AddToClassList("tahoe-list-row-left");
+
+            var idxLabel = new Label();
+            idxLabel.AddToClassList("tahoe-list-idx");
+            idxLabel.AddToClassList("font-mono-fui");
+
+            var titleLabel = new Label();
+            titleLabel.AddToClassList("tahoe-list-title");
+
+            var slotBadge = new Label();
+            slotBadge.AddToClassList("tahoe-list-slot");
+            slotBadge.AddToClassList("font-mono-fui");
+
+            left.Add(idxLabel);
+            left.Add(titleLabel);
+            row.Add(left);
+            row.Add(slotBadge);
+            _listViewportEl.Add(row);
+
+            return new RecycledRowSlot(
+                _slotGroup.Add(idxLabel, 8),
+                _slotGroup.Add(titleLabel, 32),
+                _slotGroup.Add(slotBadge, 12));
+        }
+
+        private Inv100Slot CreateInv100Slot(int index)
+        {
+            var btn = new Button();
+            btn.AddToClassList("tahoe-inv-slot");
+            btn.AddToClassList("tahoe-inv100-slot");
+
+            var codeLabel = new Label();
+            codeLabel.AddToClassList("tahoe-inv100-code");
+            codeLabel.AddToClassList("font-mono-fui");
+            codeLabel.pickingMode = PickingMode.Ignore;
+
+            btn.Add(codeLabel);
+            _inv100ViewportEl.Add(btn);
+
+            var slot = new Inv100Slot(btn, _slotGroup.Add(codeLabel, 8));
+            Binder.Bind(btn).ToClick(() => ViewModel.SelectInv100(slot.BoundItemIndex));
+            return slot;
         }
 
         private void BuildInventory6Slots()
@@ -390,51 +440,6 @@ namespace SUIF.Showcase.Tahoe
             }
         }
 
-        private void BuildInventory100Slots()
-        {
-            if (_inv100Grid == null)
-            {
-                return;
-            }
-
-            var formatter = ViewModel.Formatter;
-            int slotCount = ViewModel.TahoeCatalog.Copy.Inv100SlotCount;
-            _inv100Buttons = slotCount > 0 ? new Button[slotCount] : System.Array.Empty<Button>();
-
-            for (int i = 0; i < slotCount; i++)
-            {
-                int slotIndex = i;
-                var btn = new Button();
-                btn.AddToClassList("tahoe-inv-slot");
-                btn.AddToClassList("tahoe-inv100-slot");
-
-                var codeLabel = new Label();
-                codeLabel.AddToClassList("tahoe-inv100-code");
-                codeLabel.AddToClassList("font-mono-fui");
-                codeLabel.pickingMode = PickingMode.Ignore;
-                codeLabel.text = FormatOnce(i, formatter.TahoeInv100SlotCode);
-
-                btn.Add(codeLabel);
-                Binder.Bind(btn).ToClick(() => ViewModel.SelectInv100(slotIndex));
-                _inv100Buttons[i] = btn;
-                _inv100Grid.Add(btn);
-            }
-        }
-
-        private static string FormatOnce<TState>(TState state, FixedTextWriter<TState> writer)
-        {
-            var sb = ZString.CreateStringBuilder(true);
-            try
-            {
-                writer(ref sb, state);
-                return sb.ToString();
-            }
-            finally
-            {
-                sb.Dispose();
-            }
-        }
-
         private void BindNavigationButtons()
         {
             if (_navLifecycle != null) Binder.Bind(_navLifecycle).ToClick(() => ViewModel.OpenOrFocusWindow(TahoeWindowId.Lifecycle));
@@ -475,27 +480,6 @@ namespace SUIF.Showcase.Tahoe
             if (_themeCrimson != null) Binder.Bind(_themeCrimson).ToClick(() => ViewModel.SetTheme(TahoeThemeId.Crimson));
         }
 
-        private void BindWindowFocusAndDrag()
-        {
-            for (int i = 0; i < WindowCount; i++)
-            {
-                if (_windows[i] != null)
-                {
-                    _windows[i].userData = i;
-                    _windows[i].RegisterCallback<PointerDownEvent>(OnWindowPointerDown);
-                }
-
-                if (_dragHandles[i] != null)
-                {
-                    _dragHandles[i].userData = i;
-                    _dragHandles[i].RegisterCallback<PointerDownEvent>(OnDragPointerDown);
-                    _dragHandles[i].RegisterCallback<PointerMoveEvent>(OnDragPointerMove);
-                    _dragHandles[i].RegisterCallback<PointerUpEvent>(OnDragPointerUp);
-                    _dragHandles[i].RegisterCallback<PointerCaptureOutEvent>(OnDragCaptureOut);
-                }
-            }
-        }
-
         private void OnAttachToPanel(AttachToPanelEvent evt)
         {
             _keyRoot = evt.destinationPanel?.visualTree;
@@ -533,81 +517,6 @@ namespace SUIF.Showcase.Tahoe
             evt.StopPropagation();
         }
 
-        private void OnWindowPointerDown(PointerDownEvent evt)
-        {
-            if (evt.currentTarget is VisualElement win && win.userData is int index)
-            {
-                ViewModel.OpenOrFocusWindow((TahoeWindowId)index);
-            }
-        }
-
-        private void OnDragPointerDown(PointerDownEvent evt)
-        {
-            if (evt.button != 0 || evt.currentTarget is not VisualElement handle || handle.userData is not int index)
-            {
-                return;
-            }
-
-            if (evt.target is Button || (evt.target as VisualElement)?.GetFirstAncestorOfType<Button>() != null)
-            {
-                return;
-            }
-
-            ViewModel.OpenOrFocusWindow((TahoeWindowId)index);
-            _draggingIndex = index;
-            _dragPointerId = evt.pointerId;
-            _dragStartPointer = evt.position;
-            _dragStartOffset = _windowOffsets[index];
-            handle.CapturePointer(evt.pointerId);
-            evt.StopPropagation();
-        }
-
-        private void OnDragPointerMove(PointerMoveEvent evt)
-        {
-            if (_draggingIndex < 0 || evt.pointerId != _dragPointerId || _windowStage == null)
-            {
-                return;
-            }
-
-            var win = _windows[_draggingIndex];
-            if (win == null)
-            {
-                return;
-            }
-
-            Vector2 delta = (Vector2)evt.position - _dragStartPointer;
-            var stageRect = _windowStage.contentRect;
-            float winW = win.layout.width > 10f ? win.layout.width : 360f;
-            float maxX = Mathf.Max(0f, stageRect.width - winW);
-            float maxY = Mathf.Max(0f, stageRect.height - 44f);
-
-            float nextX = Mathf.Clamp(_dragStartOffset.x + delta.x, 0f, maxX);
-            float nextY = Mathf.Clamp(_dragStartOffset.y + delta.y, 0f, maxY);
-
-            _windowOffsets[_draggingIndex] = new Vector2(nextX, nextY);
-            win.style.translate = new Translate(nextX, nextY);
-        }
-
-        private void OnDragPointerUp(PointerUpEvent evt)
-        {
-            if (_draggingIndex >= 0 && evt.pointerId == _dragPointerId && evt.currentTarget is VisualElement handle)
-            {
-                if (handle.HasPointerCapture(evt.pointerId))
-                {
-                    handle.ReleasePointer(evt.pointerId);
-                }
-
-                _draggingIndex = -1;
-                _dragPointerId = -1;
-            }
-        }
-
-        private void OnDragCaptureOut(PointerCaptureOutEvent evt)
-        {
-            _draggingIndex = -1;
-            _dragPointerId = -1;
-        }
-
         private void ApplyDesktopState(TahoeDesktopStateDto state)
         {
             var formatter = ViewModel.Formatter;
@@ -626,7 +535,7 @@ namespace SUIF.Showcase.Tahoe
 
             if (themeChanged)
             {
-                RefreshThemeTintedSlots();
+                ScheduleThemeSlotRefresh();
             }
 
             SetClass(_themeDark, ActiveClass, state.Theme == TahoeThemeId.Dark);
@@ -653,6 +562,8 @@ namespace SUIF.Showcase.Tahoe
                         {
                             win.BringToFront();
                         }
+
+                        _dragController?.ClampWindowInsideStage(i);
                     }
                 }
 
@@ -675,34 +586,65 @@ namespace SUIF.Showcase.Tahoe
             {
                 bool showBadge = state.IsBenchmarkRunning || state.IsBenchmarkCompleted;
                 _benchBadge.style.display = showBadge ? DisplayStyle.Flex : DisplayStyle.None;
-                if (showBadge)
-                {
-                    _benchBadgeSlot?.SetWritten(state.IsBenchmarkRunning, formatter.TahoeBenchmarkBadge);
-                }
+            }
+
+            bool inv100SelectionChanged = state.Inventory100SelectedIndex != _lastInv100Selected;
+            _lastInv100Selected = state.Inventory100SelectedIndex;
+            ApplyDesktopSlots(state, false, inv100SelectionChanged);
+        }
+
+        private void ApplyDesktopSlots(TahoeDesktopStateDto state, bool forceList, bool forceInv100)
+        {
+            var formatter = ViewModel.Formatter;
+            if (state.IsBenchmarkRunning || state.IsBenchmarkCompleted)
+            {
+                _benchBadgeSlot?.SetWritten(state.IsBenchmarkRunning, formatter.TahoeBenchmarkBadge);
             }
 
             _stageHeaderSlot?.SetWritten(state, formatter.TahoeStageHeader);
-
-            for (int i = 0; i < _inv100Buttons.Length; i++)
-            {
-                SetClass(_inv100Buttons[i], SelectedClass, i == state.Inventory100SelectedIndex);
-            }
-
             _inv100TitleSlot?.SetWritten(state.Inventory100SelectedIndex, formatter.TahoeInv100Title);
             _inv100MetaSlot?.SetWritten(state.Inventory100SelectedIndex, formatter.TahoeInv100Meta);
             _inv100RaritySlot?.SetWritten(state.Inventory100SelectedIndex, formatter.TahoeInv100Rarity);
 
-            if (state.ListScrollStep != _lastListScrollStep && _listScroll != null)
+            _listViewport?.Render(
+                state.ListScrollStep,
+                ViewModel.ListTotalRows,
+                (this, state.ListScrollStep),
+                static (slot, slotIndex, ctx) => ctx.Item1.BindRecycledRow(slot, ctx.ListScrollStep + slotIndex),
+                forceList);
+
+            int inv100TotalRows = Mathf.CeilToInt((float)ViewModel.Inv100TotalItems / ViewModel.Inv100Columns);
+            _inv100Viewport?.Render(
+                state.Inv100ScrollStep,
+                inv100TotalRows,
+                (this, state.Inv100ScrollStep, state.Inventory100SelectedIndex),
+                static (slot, slotIndex, ctx) => ctx.Item1.BindInv100Slot(
+                    slot,
+                    ctx.Inv100ScrollStep * ctx.Item1.ViewModel.Inv100Columns + slotIndex,
+                    ctx.Inventory100SelectedIndex),
+                forceInv100);
+        }
+
+        private void BindRecycledRow(RecycledRowSlot slot, int dataIndex)
+        {
+            var formatter = ViewModel.Formatter;
+            slot.IndexSlot?.SetWritten(dataIndex, formatter.TahoeListRowIndex);
+            slot.TitleSlot?.SetWritten(dataIndex, formatter.TahoeListRowTitle);
+            slot.BadgeSlot?.SetWritten(dataIndex, formatter.TahoeListRowSlot);
+        }
+
+        private void BindInv100Slot(Inv100Slot slot, int itemIndex, int selectedIndex)
+        {
+            bool valid = itemIndex >= 0 && itemIndex < ViewModel.Inv100TotalItems;
+            slot.Button.style.display = valid ? StyleKeyword.Null : DisplayStyle.None;
+            if (!valid)
             {
-                _lastListScrollStep = state.ListScrollStep;
-                _listScroll.scrollOffset = new Vector2(0f, state.ListScrollStep * 140f);
+                return;
             }
 
-            if (state.Inv100ScrollStep != _lastInv100ScrollStep && _inv100Scroll != null)
-            {
-                _lastInv100ScrollStep = state.Inv100ScrollStep;
-                _inv100Scroll.scrollOffset = new Vector2(0f, state.Inv100ScrollStep * 110f);
-            }
+            slot.BoundItemIndex = itemIndex;
+            slot.CodeSlot?.SetWritten(itemIndex, ViewModel.Formatter.TahoeInv100SlotCode);
+            SetClass(slot.Button, SelectedClass, itemIndex == selectedIndex);
         }
 
         private void ApplyLifecycle(LifecycleViewDto dto)
@@ -747,25 +689,24 @@ namespace SUIF.Showcase.Tahoe
             _dcSlot?.SetWritten(dto, formatter.TahoeDcReadout);
         }
 
+        private void ScheduleThemeSlotRefresh()
+        {
+            if (_refreshThemeAction == null)
+            {
+                return;
+            }
+
+            if (_themeRefreshSchedule == null)
+            {
+                _themeRefreshSchedule = VisualElement.schedule.Execute(_refreshThemeAction);
+            }
+
+            _themeRefreshSchedule.ExecuteLater(16);
+        }
+
         private void RefreshThemeTintedSlots()
         {
-            _stageHeaderSlot?.SetText(string.Empty);
-            _benchBadgeSlot?.SetText(string.Empty);
-            _lifecycleSlot?.SetText(string.Empty);
-            _counterSlot?.SetText(string.Empty);
-            _inv6TitleSlot?.SetText(string.Empty);
-            _inv6DescSlot?.SetText(string.Empty);
-            _inv6RaritySlot?.SetText(string.Empty);
-            _inv100TitleSlot?.SetText(string.Empty);
-            _inv100MetaSlot?.SetText(string.Empty);
-            _inv100RaritySlot?.SetText(string.Empty);
-            _fpsSlot?.SetText(string.Empty);
-            _dcSlot?.SetText(string.Empty);
-
-            ApplyLifecycle(ViewModel.LifecycleState.CurrentValue);
-            ApplyCounter(ViewModel.CounterState.CurrentValue);
-            ApplyInv6(ViewModel.Inventory6State.CurrentValue);
-            ApplyTelemetry(ViewModel.Telemetry.CurrentValue);
+            _slotGroup?.RefreshRenderedTints();
         }
 
         private static void SetClass(VisualElement element, string className, bool active)
@@ -777,6 +718,33 @@ namespace SUIF.Showcase.Tahoe
 
             if (active) element.AddToClassList(className);
             else element.RemoveFromClassList(className);
+        }
+
+        private sealed class RecycledRowSlot
+        {
+            public readonly FixedTextSlot IndexSlot;
+            public readonly FixedTextSlot TitleSlot;
+            public readonly FixedTextSlot BadgeSlot;
+
+            public RecycledRowSlot(FixedTextSlot indexSlot, FixedTextSlot titleSlot, FixedTextSlot badgeSlot)
+            {
+                IndexSlot = indexSlot;
+                TitleSlot = titleSlot;
+                BadgeSlot = badgeSlot;
+            }
+        }
+
+        private sealed class Inv100Slot
+        {
+            public readonly Button Button;
+            public readonly FixedTextSlot CodeSlot;
+            public int BoundItemIndex;
+
+            public Inv100Slot(Button button, FixedTextSlot codeSlot)
+            {
+                Button = button;
+                CodeSlot = codeSlot;
+            }
         }
     }
 }

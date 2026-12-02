@@ -164,6 +164,42 @@ namespace SUIF.Showcase.Tests
         }
 
         [Test]
+        public void TahoeDesktopService_VirtualScroll_ClampsAndStepsCorrectly()
+        {
+            _tahoeService.ScrollRecycledList(-5);
+            Assert.That(_tahoeService.State.CurrentValue.ListScrollStep, Is.EqualTo(0));
+
+            _tahoeService.ScrollRecycledList(10);
+            Assert.That(_tahoeService.State.CurrentValue.ListScrollStep, Is.EqualTo(10));
+
+            _tahoeService.SetRecycledListScrollNormalized(1f);
+            Assert.That(_tahoeService.State.CurrentValue.ListScrollStep, Is.EqualTo(53));
+
+            _tahoeService.ScrollInv100(-3);
+            Assert.That(_tahoeService.State.CurrentValue.Inv100ScrollStep, Is.EqualTo(0));
+
+            _tahoeService.ScrollInv100(5);
+            Assert.That(_tahoeService.State.CurrentValue.Inv100ScrollStep, Is.EqualTo(5));
+
+            _tahoeService.SetInv100ScrollNormalized(1f);
+            Assert.That(_tahoeService.State.CurrentValue.Inv100ScrollStep, Is.EqualTo(16));
+        }
+
+        [Test]
+        public void VirtualScrollMath_ThumbMetricsAndNormalizedBounds_AreConsistent()
+        {
+            SUIF.Showcase.Common.VirtualScrollMath.ComputeThumbMetrics(0, 60, 7, 200f, 28f, out float h0, out float y0);
+            Assert.That(h0, Is.GreaterThanOrEqualTo(28f));
+            Assert.That(y0, Is.EqualTo(0f).Within(0.01f));
+
+            SUIF.Showcase.Common.VirtualScrollMath.ComputeThumbMetrics(53, 60, 7, 200f, 28f, out float h1, out float y1);
+            Assert.That(h1, Is.EqualTo(h0).Within(0.01f));
+            Assert.That(y1 + h1, Is.EqualTo(200f).Within(0.01f));
+
+            Assert.That(SUIF.Showcase.Common.VirtualScrollMath.FromNormalized(0.5f, 60, 7), Is.EqualTo(26).Or.EqualTo(27));
+        }
+
+        [Test]
         public void MacOSTahoeViewModel_ForwardsCommandsToServices()
         {
             _counterService.AcquireAsync().GetAwaiter().GetResult();

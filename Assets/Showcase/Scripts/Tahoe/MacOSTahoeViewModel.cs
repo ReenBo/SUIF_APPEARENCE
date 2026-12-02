@@ -29,6 +29,11 @@ namespace SUIF.Showcase.Tahoe
         public ReadOnlyReactiveProperty<CounterViewDto> CounterState => _counterService.State;
         public ReadOnlyReactiveProperty<InventoryViewDto> Inventory6State => _inventoryService.State;
         public int InventoryCount => _inventoryService.ItemCount;
+        public int ListVisibleRows => _desktopService.ListVisibleRows;
+        public int ListTotalRows => _desktopService.ListTotalRows;
+        public int Inv100VisibleRows => _desktopService.Inv100VisibleRows;
+        public int Inv100Columns => _desktopService.Inv100Columns;
+        public int Inv100TotalItems => _desktopService.Inv100TotalItems;
         public Material SharedInventoryIconMaterial => _inventoryService.SharedIconMaterial;
         public ReadOnlyReactiveProperty<FrameTelemetryDto> Telemetry =>
             _telemetryService != null ? _telemetryService.Telemetry : _fallbackTelemetry;
@@ -116,6 +121,26 @@ namespace SUIF.Showcase.Tahoe
         public void SelectInv100(int index)
         {
             _desktopService.SelectInventory100(index);
+        }
+
+        public void ScrollRecycledList(int rowDelta)
+        {
+            _desktopService.ScrollRecycledList(rowDelta);
+        }
+
+        public void SetRecycledListScrollNormalized(float normalized)
+        {
+            _desktopService.SetRecycledListScrollNormalized(normalized);
+        }
+
+        public void ScrollInv100(int rowDelta)
+        {
+            _desktopService.ScrollInv100(rowDelta);
+        }
+
+        public void SetInv100ScrollNormalized(float normalized)
+        {
+            _desktopService.SetInv100ScrollNormalized(normalized);
         }
 
         public void SetTheme(TahoeThemeId themeId)
