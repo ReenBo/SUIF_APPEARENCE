@@ -63,6 +63,7 @@ namespace SUIF.Showcase.Tests
             provider.RegisterAsset<ShowcaseLifecycleCatalog>(ShowcaseDataKeys.LifecycleCatalog, "Assets/Showcase/Data/ShowcaseLifecycleCatalog.asset");
             provider.RegisterAsset<ShowcaseCounterCatalog>(ShowcaseDataKeys.CounterCatalog, "Assets/Showcase/Data/ShowcaseCounterCatalog.asset");
             provider.RegisterAsset<ShowcaseRecycledListCatalog>(ShowcaseDataKeys.RecycledListCatalog, "Assets/Showcase/Data/ShowcaseRecycledListCatalog.asset");
+            provider.RegisterAsset<ShowcaseRetroCraneCatalog>(ShowcaseDataKeys.RetroCraneCatalog, "Assets/Showcase/Data/ShowcaseRetroCraneCatalog.asset");
             return provider;
         }
 
