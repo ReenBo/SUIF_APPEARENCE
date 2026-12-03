@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0465cfedfc12a04a8328be85734db9b, type: 3}
+  m_Name: ShowcaseRetroCraneCatalog
+  m_EditorClassIdentifier: Showcase::SUIF.Showcase.Data.ShowcaseRetroCraneCatalog
+  _defaultInstruction: 'There should be a description
+
+    here
+
+    or
+
+    an instruction'
+  _readyBadge: SYS // READY
+  _recalibratedBadge: SYS // RECALIBRATED
+  _backButtonLabel: <- BACK TO HUB
+  _sceneBadgeLabel: 3D SPATIAL LAB // SUIF MULTI-SURFACE
+  _sceneTitle: RetroCrane3D
+  _sceneHint: HOLD D-PAD OR WASD / ARROWS  |  R / SPACE TO RESET
+  _simulationsListTitle: SIMULATIONS // LIST VIEW
+  _simulationsListEmptyLabel: 0 SIMULATIONS LOADED // EMPTY LIST VIEW
+  _simulationsListBadge: SIM // LIST VIEW
+  _simulationsListInstruction: 'SIMULATIONS LIST TOGGLED
+
+    ListView overlay ready for simulation presets.'
+  _stage3DOpenBadge: STAGE 3D // ACTIVE
+  _stage3DClosedBadge: STAGE 3D // STANDBY
+  _stage3DClosedInstruction: '3D STAGE CLEARED
+
+    Click the 3D stage button to cycle project views.'
+  _axisPrompts:
+  - key: 1
+    value:
+      AxisBadge: AXIS Y +1.0 // ELEVATE
+      Instruction: 'ACTUATOR ELEVATE [+Y]
+
+        Vertical winch servo engaged. Hold to raise payload.'
+  - key: 2
+    value:
+      AxisBadge: AXIS Y -1.0 // DESCEND
+      Instruction: 'ACTUATOR DESCEND [-Y]
+
+        Vertical winch servo engaged. Lowering suspended load.'
+  - key: 3
+    value:
+      AxisBadge: AXIS X -1.0 // TRAVERSE L
+      Instruction: 'LATERAL SHIFT LEFT [-X]
+
+        Bridge carriage tracking along negative rail.'
+  - key: 4
+    value:
+      AxisBadge: AXIS X +1.0 // TRAVERSE R
+      Instruction: 'LATERAL SHIFT RIGHT [+X]
+
+        Bridge carriage tracking along positive rail.'
