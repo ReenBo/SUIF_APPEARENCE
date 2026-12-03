@@ -252,6 +252,16 @@ namespace SUIF.Showcase.Tests
                 return UniTask.FromResult<TView>(null);
             }
 
+            public UniTask<TView> OpenAsync<TView>(IUISurface surface, CancellationToken ct = default) where TView : class, IView
+            {
+                return OpenAsync<TView>(ct);
+            }
+
+            public UniTask<TView> OpenAsync<TView>(string surfaceId, CancellationToken ct = default) where TView : class, IView
+            {
+                return OpenAsync<TView>(ct);
+            }
+
             public UniTask<TView> OpenViewAsync<TView>(CancellationToken ct = default) where TView : class, IView
             {
                 return OpenAsync<TView>(ct);
@@ -262,9 +272,27 @@ namespace SUIF.Showcase.Tests
                 Closed.Add(typeof(TView));
             }
 
+            public void Close<TView>(IUISurface surface) where TView : class, IView
+            {
+                Close<TView>();
+            }
+
+            public void Close<TView>(string surfaceId) where TView : class, IView
+            {
+                Close<TView>();
+            }
+
             public UniTask CloseViewAsync<TView>(CancellationToken ct = default) where TView : class, IView
             {
                 return UniTask.CompletedTask;
+            }
+
+            public void CloseSurface(IUISurface surface, bool destroy = false)
+            {
+            }
+
+            public void CloseSurface(string surfaceId, bool destroy = false)
+            {
             }
 
             public void CloseAll()

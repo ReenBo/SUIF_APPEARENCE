@@ -13,7 +13,7 @@ namespace SUIF.Showcase.Benchmark
         private const int MaxSampleCapacity = 15000;
         private const float SmoothingInterval = 0.5f;
 
-        private readonly IUIRoot _uiRoot;
+        private readonly IUISurfaceRegistry _surfaceRegistry;
         private readonly ReactiveProperty<FrameTelemetryDto> _telemetry =
             new(new FrameTelemetryDto(60f, 0, 0, 0f, false));
 #if UNITY_EDITOR
@@ -34,9 +34,9 @@ namespace SUIF.Showcase.Benchmark
 
         public ReadOnlyReactiveProperty<FrameTelemetryDto> Telemetry => _telemetry;
 
-        public BenchmarkTelemetryService(IUIRoot uiRoot = null)
+        public BenchmarkTelemetryService(IUISurfaceRegistry surfaceRegistry = null)
         {
-            _uiRoot = uiRoot;
+            _surfaceRegistry = surfaceRegistry;
             InitializeRecorders();
         }
 
@@ -91,7 +91,7 @@ namespace SUIF.Showcase.Benchmark
         private long ResolveDrawCalls(long previousDrawCalls)
         {
 #if UNITY_EDITOR
-            var panel = _uiRoot?.Container?.panel;
+            var panel = _surfaceRegistry?.DefaultSurface?.RootContainer?.panel;
             if (_editorUiSampler.TrySample(panel, out long uiDrawCalls))
             {
                 return uiDrawCalls;

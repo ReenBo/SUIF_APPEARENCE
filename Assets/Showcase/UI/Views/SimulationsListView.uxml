@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <ui:Style src="../Styles/SimulationsList.uss" />
+
+    <ui:VisualElement name="SimulationsListRoot" class="sim-list-window">
+        <ui:VisualElement class="sim-list-header">
+            <ui:Label name="sim-list-title" text="SIMULATIONS // LIST VIEW" class="sim-list-title" picking-mode="Ignore" />
+            <ui:Button name="btn-sim-close" text="[ X ]" class="sim-list-close" />
+        </ui:VisualElement>
+
+        <ui:VisualElement class="sim-list-body">
+            <ui:ListView name="simulations-list-view" class="sim-list-control" />
+            <ui:Label name="sim-list-empty" text="0 SIMULATIONS LOADED // EMPTY LIST VIEW" class="sim-list-empty" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

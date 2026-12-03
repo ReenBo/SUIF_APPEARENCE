@@ -5,6 +5,7 @@ using SUIF.Showcase.Common;
 using SUIF.Showcase.Formatting;
 using SUIF.Showcase.Frame;
 using SUIF.Showcase.Hub;
+using SUIF.Showcase.RetroCrane;
 using SUIF.Showcase.Services;
 using SUIF.Showcase.Tahoe;
 using SUIF.Showcase.Windows.Counter;
@@ -16,6 +17,7 @@ using SUIF.Showcase.Windows.ThemeMatrix;
 using SUIF.VContainer;
 using SUIF.ViewSystems;
 using UnityEngine;
+using UnityEngine.Serialization;
 using VContainer;
 using VContainer.Unity;
 
@@ -23,20 +25,21 @@ namespace SUIF.Showcase
 {
     public sealed class ShowcaseLifetimeScope : SUIFLifetimeScope
     {
-        [SerializeField] private UIRoot _sceneUiRoot;
+        [FormerlySerializedAs("_sceneUiRoot")]
+        [SerializeField] private OverlayUISurface _sceneOverlaySurface;
 
         protected override void Configure(IContainerBuilder builder)
         {
-            if (_sceneUiRoot != null)
+            if (_sceneOverlaySurface != null)
             {
-                builder.RegisterComponent(_sceneUiRoot).As<IUIRoot>();
+                builder.RegisterUISurface(_sceneOverlaySurface);
             }
             else
             {
-                var found = FindFirstObjectByType<UIRoot>();
+                var found = FindAnyObjectByType<OverlayUISurface>();
                 if (found != null)
                 {
-                    builder.RegisterComponent(found).As<IUIRoot>();
+                    builder.RegisterUISurface(found);
                 }
             }
 
@@ -64,11 +67,19 @@ namespace SUIF.Showcase
             builder.Register<InventoryService>(Lifetime.Singleton).As<IInventoryService>();
             builder.Register<RecycledListService>(Lifetime.Singleton).As<IRecycledListService>();
             builder.Register<ShowcaseDataLoader>(Lifetime.Singleton).As<IShowcaseDataLoader>();
+            builder.Register<CraneManipulatorService>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<RetroCraneStageService>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<AddressablesAdditiveSceneLoader>(Lifetime.Singleton)
+                .WithParameter(typeof(LifetimeScope), this)
+                .As<IAdditiveSceneLoader>();
             builder.Register<HubNavigationService>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<TahoeDesktopService>(Lifetime.Singleton).As<ITahoeDesktopService>();
 
             builder.Register<WelcomeHubViewModel>(Lifetime.Transient);
             builder.Register<MacOSTahoeViewModel>(Lifetime.Transient);
+            builder.Register<ManipulatorViewModel>(Lifetime.Transient);
+            builder.Register<RetroCraneHudViewModel>(Lifetime.Transient);
+            builder.Register<SimulationsListViewModel>(Lifetime.Transient);
             builder.Register<ShowcaseFrameViewModel>(Lifetime.Singleton);
             builder.Register<LoadingSpinnerViewModel>(Lifetime.Transient);
             builder.Register<LifecycleWindowViewModel>(Lifetime.Transient);

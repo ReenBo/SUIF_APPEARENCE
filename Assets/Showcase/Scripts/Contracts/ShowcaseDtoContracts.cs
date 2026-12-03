@@ -383,7 +383,8 @@ namespace SUIF.Showcase.Contracts
     public enum HubStyleType : byte
     {
         CyberPunkStyle,
-        MacOSTahoe
+        MacOSTahoe,
+        RetroCrane3D
     }
 
     public enum FutureSlotId : byte
@@ -396,7 +397,8 @@ namespace SUIF.Showcase.Contracts
     {
         Hub,
         CyberPunkStyle,
-        MacOSTahoe
+        MacOSTahoe,
+        RetroCrane3D
     }
 
     public readonly struct HubToastDto

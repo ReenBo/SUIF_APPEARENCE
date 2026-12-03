@@ -23,12 +23,12 @@ namespace SUIF.Showcase.Hub
 
         [UQuery("card-cyberpunk")] private Button _cardCyberpunk;
         [UQuery("card-macos")] private Button _cardMacos;
-        [UQuery("card-future1")] private Button _cardFuture1;
+        [UQuery("card-retrocrane")] private Button _cardRetroCrane;
         [UQuery("card-future2")] private Button _cardFuture2;
 
         [UQuery("emblem-cyberpunk")] private VisualElement _emblemCyberpunk;
         [UQuery("emblem-macos")] private VisualElement _emblemMacos;
-        [UQuery("emblem-future1")] private VisualElement _emblemFuture1;
+        [UQuery("emblem-retrocrane")] private VisualElement _emblemRetroCrane;
         [UQuery("emblem-future2")] private VisualElement _emblemFuture2;
 
         [UQuery("hub-eyebrow-dot")] private VisualElement _eyebrowDot;
@@ -68,7 +68,7 @@ namespace SUIF.Showcase.Hub
         {
             _cards[0] = _cardCyberpunk;
             _cards[1] = _cardMacos;
-            _cards[2] = _cardFuture1;
+            _cards[2] = _cardRetroCrane;
             _cards[3] = _cardFuture2;
 
             for (int i = 0; i < CardCount; i++)
@@ -86,20 +86,20 @@ namespace SUIF.Showcase.Hub
 
             if (_cardCyberpunk != null)
             {
-                Binder.Bind(_cardCyberpunk).ToClick(() => BeginExitTransition(true));
+                Binder.Bind(_cardCyberpunk).ToClick(() => BeginExitTransition(HubStyleType.CyberPunkStyle));
                 RegisterCardPointerHandlers(_cardCyberpunk, 0);
             }
 
             if (_cardMacos != null)
             {
-                Binder.Bind(_cardMacos).ToClick(() => BeginExitTransition(false));
+                Binder.Bind(_cardMacos).ToClick(() => BeginExitTransition(HubStyleType.MacOSTahoe));
                 RegisterCardPointerHandlers(_cardMacos, 1);
             }
 
-            if (_cardFuture1 != null)
+            if (_cardRetroCrane != null)
             {
-                Binder.Bind(_cardFuture1).ToClick(() => TriggerFutureClick(2, true));
-                RegisterCardPointerHandlers(_cardFuture1, 2);
+                Binder.Bind(_cardRetroCrane).ToClick(() => BeginExitTransition(HubStyleType.RetroCrane3D));
+                RegisterCardPointerHandlers(_cardRetroCrane, 2);
             }
 
             if (_cardFuture2 != null)
@@ -199,13 +199,13 @@ namespace SUIF.Showcase.Hub
                     new Color(0.22f, 0.74f, 0.97f, 0.20f)));
             }
 
-            if (_emblemFuture1 != null)
+            if (_emblemRetroCrane != null)
             {
                 AddDisposable(new HubVectorIconEffect(
-                    _emblemFuture1,
-                    HubVectorIconKind.FutureDiamond,
-                    new Color(1f, 1f, 1f, 0.65f),
-                    new Color(0.655f, 0.545f, 0.98f, 0.85f)));
+                    _emblemRetroCrane,
+                    HubVectorIconKind.RetroCrane,
+                    new Color(0.92f, 0.89f, 0.84f, 1f),
+                    new Color(1f, 0.467f, 0.133f, 1f)));
             }
 
             if (_emblemFuture2 != null)
@@ -218,7 +218,7 @@ namespace SUIF.Showcase.Hub
             }
         }
 
-        private void BeginExitTransition(bool openCyberpunk)
+        private void BeginExitTransition(HubStyleType style)
         {
             if (_isTransitioningOut)
             {
@@ -227,13 +227,17 @@ namespace SUIF.Showcase.Hub
 
             _isTransitioningOut = true;
             _transitionElapsed = 0f;
-            if (openCyberpunk)
+            switch (style)
             {
-                ViewModel.OpenCyberPunk();
-            }
-            else
-            {
-                ViewModel.OpenMacOSTahoe();
+                case HubStyleType.CyberPunkStyle:
+                    ViewModel.OpenCyberPunk();
+                    break;
+                case HubStyleType.MacOSTahoe:
+                    ViewModel.OpenMacOSTahoe();
+                    break;
+                case HubStyleType.RetroCrane3D:
+                    ViewModel.OpenRetroCrane3D();
+                    break;
             }
         }
 

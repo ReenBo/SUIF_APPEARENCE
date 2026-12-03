@@ -1,0 +1,78 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <ui:Style src="../Styles/Manipulator.uss" />
+
+    <ui:VisualElement name="tablet-chassis" class="tablet-chassis">
+        <ui:VisualElement class="hex-screw screw-tl" picking-mode="Ignore" />
+        <ui:VisualElement class="hex-screw screw-tr" picking-mode="Ignore" />
+        <ui:VisualElement class="hex-screw screw-bl" picking-mode="Ignore" />
+        <ui:VisualElement class="hex-screw screw-br" picking-mode="Ignore" />
+
+        <ui:VisualElement class="manipulator-housing">
+            <ui:Label text="Manipulator" class="manipulator-title" picking-mode="Ignore" />
+
+            <ui:VisualElement name="crt-screen" class="crt-display">
+                <ui:VisualElement name="crt-scanlines" class="crt-scanlines" picking-mode="Ignore" />
+
+                <ui:VisualElement class="crt-telemetry-row" picking-mode="Ignore">
+                    <ui:Label name="crt-axis-badge" text="SYS // READY" class="crt-mono crt-badge-text" picking-mode="Ignore" />
+                    <ui:Label name="crt-coord-badge" text="X:00 Y:00" class="crt-mono crt-badge-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:Label name="crt-readout" text="There should be a description&#10;here&#10;or&#10;an instruction" class="crt-mono crt-readout-text" picking-mode="Ignore" />
+
+                <ui:VisualElement class="crt-perf-bar" picking-mode="Ignore">
+                    <ui:VisualElement class="crt-perf-badge" picking-mode="Ignore">
+                        <ui:VisualElement class="crt-perf-dot" picking-mode="Ignore" />
+                        <ui:Label name="crt-fps-label" text="FPS: 60" class="crt-mono crt-perf-label" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="crt-perf-badge" picking-mode="Ignore">
+                        <ui:Label name="crt-dc-label" text="DC: 1" class="crt-mono crt-perf-label" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement class="control-deck">
+            <ui:VisualElement class="dpad-grid">
+                <ui:VisualElement class="dpad-row">
+                    <ui:Button name="btn-sim-list" class="tactile-key tactile-key-round">
+                        <ui:VisualElement class="tactile-key-inner" picking-mode="Ignore" />
+                        <ui:VisualElement name="glyph-sim-list" class="tactile-key-glyph" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="key-up" class="tactile-key">
+                        <ui:VisualElement class="tactile-key-inner" picking-mode="Ignore" />
+                        <ui:VisualElement name="glyph-up" class="tactile-key-glyph" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="btn-cycle-3d-view" class="tactile-key tactile-key-round">
+                        <ui:VisualElement class="tactile-key-inner" picking-mode="Ignore" />
+                        <ui:VisualElement name="glyph-cycle-3d" class="tactile-key-glyph" picking-mode="Ignore" />
+                    </ui:Button>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="dpad-row">
+                    <ui:Button name="key-left" class="tactile-key">
+                        <ui:VisualElement class="tactile-key-inner" picking-mode="Ignore" />
+                        <ui:VisualElement name="glyph-left" class="tactile-key-glyph" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="key-reset" class="tactile-key">
+                        <ui:VisualElement class="tactile-key-inner" picking-mode="Ignore" />
+                        <ui:VisualElement name="glyph-reset" class="tactile-key-glyph" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="key-right" class="tactile-key">
+                        <ui:VisualElement class="tactile-key-inner" picking-mode="Ignore" />
+                        <ui:VisualElement name="glyph-right" class="tactile-key-glyph" picking-mode="Ignore" />
+                    </ui:Button>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="dpad-row">
+                    <ui:VisualElement class="dpad-spacer" picking-mode="Ignore" />
+                    <ui:Button name="key-down" class="tactile-key">
+                        <ui:VisualElement class="tactile-key-inner" picking-mode="Ignore" />
+                        <ui:VisualElement name="glyph-down" class="tactile-key-glyph" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:VisualElement class="dpad-spacer" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

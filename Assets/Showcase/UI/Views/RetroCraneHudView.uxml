@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <ui:Style src="../Styles/RetroCraneHud.uss" />
+
+    <ui:VisualElement name="RetroCraneHudRoot" class="crane-hud-root" picking-mode="Ignore">
+        <ui:VisualElement class="crane-hud-topbar" picking-mode="Ignore">
+            <ui:VisualElement class="crane-hud-left" picking-mode="Ignore">
+                <ui:Button name="btn-back-to-hub" text="&lt;- BACK TO HUB" class="crane-hud-back-btn" />
+                <ui:VisualElement class="crane-hud-title-group" picking-mode="Ignore">
+                    <ui:Label name="hud-scene-badge" text="3D SPATIAL LAB // SUIF MULTI-SURFACE" class="crane-hud-eyebrow" picking-mode="Ignore" />
+                    <ui:Label name="hud-scene-title" text="RetroCrane3D" class="crane-hud-title" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:Label name="hud-scene-hint" text="HOLD D-PAD OR WASD / ARROWS  |  R / SPACE TO RESET" class="crane-hud-hint-pill" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

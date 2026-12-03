@@ -197,6 +197,10 @@
     border-color: rgba(96, 165, 250, 0.78);
 }
 
+.card-retrocrane.is-hovered {
+    border-color: rgba(255, 136, 51, 0.85);
+}
+
 .card-future.is-hovered {
     border-color: rgba(167, 139, 250, 0.55);
 }

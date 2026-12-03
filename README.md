@@ -2,17 +2,18 @@
 
 [![Live WebGL Demo](https://img.shields.io/badge/Live%20Demo-WebGL%20on%20Cloudflare-00f0ff?style=flat&logo=cloudflare)](https://suif-showcase.covenant-rimless194.workers.dev/)
 [![Unity](https://img.shields.io/badge/Unity-6000.6.7f1-black.svg?logo=unity)](https://unity.com/)
-[![SUIF](https://img.shields.io/badge/SUIF-v1.0.3-purple.svg)](https://github.com/ReenBo/SUIF)
+[![SUIF](https://img.shields.io/badge/SUIF-v1.1.0-purple.svg)](https://github.com/ReenBo/SUIF)
 [![AI Workflow](https://img.shields.io/badge/AI%20Workflow-v1.4.3-blue.svg)](https://github.com/ReenBo/unity6-ai-workflow)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-*Read in Russian: [README_RU.md](README_RU.md)*
+---> 🌐 **LIVE AUTO-DEPLOYED WEBGL SHOWCASE:** [CLICK TO DEMO](https://suif-showcase.covenant-rimless194.workers.dev/)
+
 
 **SUIF_APPEARENCE** is the live showcase application and engineering proving ground for two companion repositories:
 - **[SUIF (`com.reenbo.suif`)](https://github.com/ReenBo/SUIF)** — Scalable, zero-allocation MVVM UI Toolkit framework for Unity 6+.
 - **[Unity 6 AI Workflow (`.agents`)](https://github.com/ReenBo/unity6-ai-workflow)** — Autonomous Antigravity agent orchestration, architectural guardrails, Unity CLI/MCP verification, and cross-platform CI/CD audit system.
 
-🌐 **Live Auto-Deployed WebGL Showcase:** [https://suif-showcase.covenant-rimless194.workers.dev/](https://suif-showcase.covenant-rimless194.workers.dev/)
+*Read in Russian: [README_RU.md](README_RU.md)*
 
 ---
 
@@ -25,9 +26,12 @@
 
 ---
 
-## 🖥️ Showcase Modules & Capabilities
+## 🖥️ Showcase Scenes & Modules
 
-The application presents a Cyberpunk FUI Workbench built with 7 Addressables-loaded UXML views, live `ProfilerRecorder` telemetry (`FPS` / `[XX DC]` / memory), and an automated benchmark runner:
+Launched via an Addressables Hub ([`WelcomeHubView`](Assets/Showcase/Scripts/Hub/WelcomeHubView.cs)), the showcase demonstrates **SUIF v1.1.0** across three distinct experiences:
+
+### 1. Cyberpunk FUI Workbench (2D Overlay + 7 Modules)
+7 Addressables-loaded UXML views with live `ProfilerRecorder` telemetry (`FPS` / `[XX DC]` / memory) and an automated benchmark runner:
 
 | Module | Demonstrated Capabilities | Implementation |
 | :--- | :--- | :--- |
@@ -39,6 +43,15 @@ The application presents a Cyberpunk FUI Workbench built with 7 Addressables-loa
 | **05 · Inventory** | Multi-slot UI binding and reactive selection updates | [`InventoryWindowView`](Assets/Showcase/Scripts/Windows/05_Inventory/InventoryWindowView.cs) |
 | **06 · Theme Matrix** | Runtime SMACSS/USS token theme switching without scene reload | [`ThemeMatrixWindowView`](Assets/Showcase/Scripts/Windows/06_ThemeMatrix/ThemeMatrixWindowView.cs), [`ShowcaseThemeService`](Assets/Showcase/Scripts/Common/ShowcaseThemeService.cs) |
 | **Telemetry & Benchmark** | Automated cross-module benchmark & WebGL bridge (`ProfilerRecorder`) | [`BenchmarkRunnerService`](Assets/Showcase/Scripts/Benchmark/BenchmarkRunnerService.cs), [`BenchmarkTelemetryService`](Assets/Showcase/Scripts/Benchmark/BenchmarkTelemetryService.cs) |
+
+### 2. macOS Tahoe Spatial Desk (1 Draw Call Virtualization)
+Desktop shell ([`MacOSTahoeView`](Assets/Showcase/Scripts/Tahoe/MacOSTahoeView.cs)) with runtime `Dark`/`White`/`Indigo` themes, virtualized list & inventory viewport pooling keeping UI Toolkit batches down to `1 DC`, and pre-populated `Dynamic` `SDFAA` fonts.
+
+### 3. RetroCrane3D (Concurrent 2D Overlay + 3D WorldSpace Surfaces)
+Additive Addressables 3D lab ([`RetroCrane3D.unity`](Assets/Scenes/RetroCrane3D.unity), [`RetroCraneSceneScope`](Assets/Showcase/Scripts/RetroCrane/RetroCraneSceneScope.cs)) built on `IUISurface` / `IUISurfaceRegistry`:
+- **Physical Gantry Crane (`CraneRigController`)**: Kinematic trolley + 6-link `ConfigurableJoint` chain + suspended payload driven via `ToHold` D-pad controls and keyboard (`WASD` / Arrows / `R` / `Space`).
+- **Cursor-Tilting 3D Tablet (`ManipulatorView` + `CursorTiltRig`)**: Flat `WorldSpaceUISurface` Cassette Cream hardware deck with amber CRT scanlines, top-left **Simulations List** (`SimulationsListView` 2D overlay toggle), and top-right **Stage 3D View Cycler** (`RetroCraneStageService` mounting existing project views in front of the camera on `Stage3DSurface` with `[ X ]` direct close).
+- **2D Overlay HUD (`RetroCraneHudView`)**: Simultaneous screen-space overlay (`OverlayUISurface`, `<- BACK TO HUB` and `Escape` return).
 
 ---
 
@@ -63,7 +76,7 @@ This case study also directly evolved `unity6-ai-workflow` to **v1.4.3** (`.agen
 
 - **Engine:** Unity `6000.6.7f1` (`URP 17.6.0`, `UI Toolkit`, `Addressables 4.1.2`, `Input System 1.20.1`)
 - **Architecture & Async:** `VContainer`, `UniTask`, `R3`, `ObservableCollections`, `ZString`, `NuGetForUnity`
-- **Framework:** `com.reenbo.suif` (`v1.0.3`, connected via local sibling package `file:../../SUIF`)
+- **Framework:** `com.reenbo.suif` (`v1.1.0`, connected via local sibling package `file:../../SUIF`)
 - **Tooling & AI Workflow:** `com.unity.pipeline` (`0.9.1-exp.1`), Unity CLI, `.agents` submodule (`unity6-ai-workflow` `v1.4.3`)
 
 ---

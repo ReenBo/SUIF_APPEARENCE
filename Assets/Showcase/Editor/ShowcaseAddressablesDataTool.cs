@@ -26,6 +26,7 @@ namespace SUIF.Showcase.Editor
             SeedLifecycleCatalog();
             SeedCounterCatalog();
             SeedRecycledListCatalog();
+            SeedRetroCraneCatalog();
             SeedHubCatalog();
             SeedFrameCatalog();
             SeedTahoeCatalog();
@@ -55,7 +56,8 @@ namespace SUIF.Showcase.Editor
                 ShowcaseDataKeys.ModalsCatalog,
                 ShowcaseDataKeys.LifecycleCatalog,
                 ShowcaseDataKeys.CounterCatalog,
-                ShowcaseDataKeys.RecycledListCatalog
+                ShowcaseDataKeys.RecycledListCatalog,
+                ShowcaseDataKeys.RetroCraneCatalog
             };
 
             var found = new HashSet<string>(StringComparer.Ordinal);
@@ -102,6 +104,7 @@ namespace SUIF.Showcase.Editor
             RegisterAsset(settings, modulesGroup, $"{DataFolder}/ShowcaseLifecycleCatalog.asset", ShowcaseDataKeys.LifecycleCatalog);
             RegisterAsset(settings, modulesGroup, $"{DataFolder}/ShowcaseCounterCatalog.asset", ShowcaseDataKeys.CounterCatalog);
             RegisterAsset(settings, modulesGroup, $"{DataFolder}/ShowcaseRecycledListCatalog.asset", ShowcaseDataKeys.RecycledListCatalog);
+            RegisterAsset(settings, modulesGroup, $"{DataFolder}/ShowcaseRetroCraneCatalog.asset", ShowcaseDataKeys.RetroCraneCatalog);
 
             EditorUtility.SetDirty(settings);
         }
@@ -494,6 +497,51 @@ namespace SUIF.Showcase.Editor
             SetPrivateField(asset, "_windows", windows);
             SetPrivateField(asset, "_lifecycleLabels", lifecycleLabels);
             SetPrivateField(asset, "_copy", copy);
+            EditorUtility.SetDirty(asset);
+        }
+
+        private static void SeedRetroCraneCatalog()
+        {
+            var asset = LoadOrCreateAsset<ShowcaseRetroCraneCatalog>($"{DataFolder}/ShowcaseRetroCraneCatalog.asset");
+            var prompts = new Dictionary<CraneMoveAxis, ShowcaseRetroCraneCatalog.AxisPromptEntry>
+            {
+                [CraneMoveAxis.Up] = new ShowcaseRetroCraneCatalog.AxisPromptEntry
+                {
+                    AxisBadge = "AXIS Y +1.0 // ELEVATE",
+                    Instruction = "ACTUATOR ELEVATE [+Y]\nVertical winch servo engaged. Hold to raise payload."
+                },
+                [CraneMoveAxis.Down] = new ShowcaseRetroCraneCatalog.AxisPromptEntry
+                {
+                    AxisBadge = "AXIS Y -1.0 // DESCEND",
+                    Instruction = "ACTUATOR DESCEND [-Y]\nVertical winch servo engaged. Lowering suspended load."
+                },
+                [CraneMoveAxis.Left] = new ShowcaseRetroCraneCatalog.AxisPromptEntry
+                {
+                    AxisBadge = "AXIS X -1.0 // TRAVERSE L",
+                    Instruction = "LATERAL SHIFT LEFT [-X]\nBridge carriage tracking along negative rail."
+                },
+                [CraneMoveAxis.Right] = new ShowcaseRetroCraneCatalog.AxisPromptEntry
+                {
+                    AxisBadge = "AXIS X +1.0 // TRAVERSE R",
+                    Instruction = "LATERAL SHIFT RIGHT [+X]\nBridge carriage tracking along positive rail."
+                }
+            };
+
+            SetPrivateField(asset, "_defaultInstruction", "There should be a description\nhere\nor\nan instruction");
+            SetPrivateField(asset, "_readyBadge", "SYS // READY");
+            SetPrivateField(asset, "_recalibratedBadge", "SYS // RECALIBRATED");
+            SetPrivateField(asset, "_backButtonLabel", "<- BACK TO HUB");
+            SetPrivateField(asset, "_sceneBadgeLabel", "3D SPATIAL LAB // SUIF MULTI-SURFACE");
+            SetPrivateField(asset, "_sceneTitle", "RetroCrane3D");
+            SetPrivateField(asset, "_sceneHint", "HOLD D-PAD OR WASD / ARROWS  |  R / SPACE TO RESET");
+            SetPrivateField(asset, "_simulationsListTitle", "SIMULATIONS // LIST VIEW");
+            SetPrivateField(asset, "_simulationsListEmptyLabel", "0 SIMULATIONS LOADED // EMPTY LIST VIEW");
+            SetPrivateField(asset, "_simulationsListBadge", "SIM // LIST VIEW");
+            SetPrivateField(asset, "_simulationsListInstruction", "SIMULATIONS LIST TOGGLED\nListView overlay ready for simulation presets.");
+            SetPrivateField(asset, "_stage3DOpenBadge", "STAGE 3D // ACTIVE");
+            SetPrivateField(asset, "_stage3DClosedBadge", "STAGE 3D // STANDBY");
+            SetPrivateField(asset, "_stage3DClosedInstruction", "3D STAGE CLEARED\nClick the 3D stage button to cycle project views.");
+            SetPrivateField(asset, "_axisPrompts", prompts);
             EditorUtility.SetDirty(asset);
         }
     }

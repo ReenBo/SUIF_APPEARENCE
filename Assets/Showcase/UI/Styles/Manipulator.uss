@@ -1,0 +1,230 @@
+.tablet-chassis {
+    width: 960px;
+    height: 480px;
+    border-radius: 34px;
+    background-color: #dfd7c8;
+    border-width: 3px;
+    border-color: #b3a896;
+    padding: 22px;
+    flex-direction: row;
+    align-items: stretch;
+    position: relative;
+}
+
+.hex-screw {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-radius: 6px;
+    background-color: #b8ae9c;
+    border-width: 1px;
+    border-color: #9f9482;
+}
+
+.screw-tl { left: 12px; top: 12px; }
+.screw-tr { right: 12px; top: 12px; }
+.screw-bl { left: 12px; bottom: 12px; }
+.screw-br { right: 12px; bottom: 12px; }
+
+.manipulator-housing {
+    width: 52%;
+    height: 100%;
+    border-radius: 24px;
+    background-color: #d4cbb9;
+    border-width: 2.5px;
+    border-color: #9f9482;
+    padding: 16px;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.manipulator-title {
+    -unity-font-definition: url("project://database/Assets/Showcase/Fonts/ChakraPetch-Bold%20SDF.asset?fileID=11400000&guid=081810ecbccc408459af0c31b74a01db&type=2#ChakraPetch-Bold SDF");
+    -unity-text-align: middle-center;
+    font-size: 28px;
+    color: #231f1b;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+}
+
+.crt-display {
+    position: relative;
+    flex-grow: 1;
+    border-radius: 20px;
+    background-color: #131614;
+    border-width: 2.5px;
+    border-color: #595246;
+    padding: 16px;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.crt-display.is-flash {
+    border-color: #ff9944;
+    background-color: #1b1814;
+}
+
+.crt-scanlines {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: 4px;
+    bottom: 4px;
+}
+
+.crt-telemetry-row {
+    width: 100%;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.crt-mono {
+    -unity-font-definition: url("project://database/Assets/Showcase/Fonts/IBMPlexMono-Regular%20SDF.asset?fileID=11400000&guid=c5d17d95b6accf7478a1d6380061734c&type=2#IBMPlexMono-Regular SDF");
+    color: #ff7722;
+}
+
+.crt-badge-text {
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+.crt-readout-text {
+    font-size: 15px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    color: #ff8833;
+    max-width: 94%;
+    margin-top: auto;
+    margin-bottom: auto;
+}
+
+.crt-perf-bar {
+    width: 100%;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}
+
+.crt-perf-badge {
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 12px;
+    margin-left: 6px;
+    margin-right: 6px;
+    border-radius: 7px;
+    background-color: rgba(255, 119, 34, 0.14);
+    border-width: 1.5px;
+    border-color: rgba(255, 119, 34, 0.58);
+}
+
+.crt-perf-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 4px;
+    background-color: #ff9944;
+    margin-right: 6px;
+}
+
+.crt-perf-label {
+    font-size: 14px;
+    color: #ff9944;
+    letter-spacing: 1px;
+}
+
+.control-deck {
+    width: 48%;
+    height: 100%;
+    padding-left: 20px;
+    align-items: center;
+    justify-content: center;
+}
+
+.dpad-grid {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.dpad-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-top: 6px;
+    margin-bottom: 6px;
+}
+
+.dpad-spacer {
+    width: 90px;
+    height: 90px;
+    margin-left: 6px;
+    margin-right: 6px;
+}
+
+.tactile-key {
+    width: 90px;
+    height: 90px;
+    margin-left: 6px;
+    margin-right: 6px;
+    border-radius: 18px;
+    background-color: #ece6da;
+    border-width: 2.5px;
+    border-bottom-width: 6px;
+    border-color: #a69b88;
+    border-bottom-color: #8c816f;
+    align-items: center;
+    justify-content: center;
+    color: #221e1a;
+    padding: 0;
+    transition-property: translate, border-color, background-color;
+    transition-duration: 0.08s;
+}
+
+.tactile-key:hover {
+    border-color: #ff7722;
+    background-color: #f3ede2;
+}
+
+.tactile-key-round {
+    border-radius: 45px;
+    background-color: #e6dfd1;
+}
+
+.tactile-key-round .tactile-key-inner {
+    border-radius: 39px;
+}
+
+.tactile-key.is-pressed,
+.tactile-key:active {
+    translate: 0 4px;
+    border-color: #ff7722;
+    border-bottom-width: 2.5px;
+    border-bottom-color: #ff7722;
+    background-color: #e6dfd1;
+    color: #ff7722;
+}
+
+.tactile-key-inner {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    top: 6px;
+    bottom: 6px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: rgba(140, 129, 111, 0.28);
+}
+
+.tactile-key-glyph {
+    width: 44px;
+    height: 44px;
+    color: #221e1a;
+    transition-property: color, rotate;
+    transition-duration: 0.12s;
+}
+
+.tactile-key.is-pressed .tactile-key-glyph,
+.tactile-key:active .tactile-key-glyph {
+    color: #ff7722;
+}

@@ -4,8 +4,13 @@
     "references": [
         "Showcase",
         "SUIF.Core",
+        "SUIF.VContainer",
         "Unity.Addressables",
-        "Unity.Addressables.Editor"
+        "Unity.Addressables.Editor",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "VContainer"
     ],
     "includePlatforms": [
         "Editor"

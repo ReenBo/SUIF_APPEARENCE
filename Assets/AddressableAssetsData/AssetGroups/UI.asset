@@ -60,6 +60,21 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a17da7208a6b40f47a411f24e7e9bd5f
+    m_Address: SimulationsListView
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a40e4de403bd34a42b3d2da3e8100b18
+    m_Address: ManipulatorView
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dc38a473a04001043a63b34b4030df8c
+    m_Address: RetroCraneHudView
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fab9b8e3728592a42bace097bf7acb64
     m_Address: ShowcaseFrameView
     m_ReadOnly: 0
