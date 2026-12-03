@@ -2,7 +2,7 @@
 
 [![Live WebGL Demo](https://img.shields.io/badge/Live%20Demo-WebGL%20on%20Cloudflare-00f0ff?style=flat&logo=cloudflare)](https://suif-showcase.covenant-rimless194.workers.dev/)
 [![Unity](https://img.shields.io/badge/Unity-6000.6.7f1-black.svg?logo=unity)](https://unity.com/)
-[![SUIF](https://img.shields.io/badge/SUIF-v1.0.3-purple.svg)](https://github.com/ReenBo/SUIF)
+[![SUIF](https://img.shields.io/badge/SUIF-v1.1.0-purple.svg)](https://github.com/ReenBo/SUIF)
 [![AI Workflow](https://img.shields.io/badge/AI%20Workflow-v1.4.3-blue.svg)](https://github.com/ReenBo/unity6-ai-workflow)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -25,9 +25,12 @@
 
 ---
 
-## 🖥️ Модули витрины
+## 🖥️ Сцены и модули витрины
 
-Приложение представляет собой Cyberpunk FUI Workbench из 7 Addressables UXML-вьюх с live-телеметрией `ProfilerRecorder` (`FPS` / `[XX DC]` / память) и встроенным бенчмарком:
+Через стартовый Hub из Addressables ([`WelcomeHubView`](Assets/Showcase/Scripts/Hub/WelcomeHubView.cs)) витрина запускает три направления **SUIF v1.1.0**:
+
+### 1. Cyberpunk FUI Workbench (2D Overlay + 7 модулей)
+7 Addressables UXML-вьюх с live-телеметрией `ProfilerRecorder` (`FPS` / `[XX DC]` / память) и встроенным бенчмарком:
 
 | Модуль | Что демонстрирует | Реализация |
 | :--- | :--- | :--- |
@@ -39,6 +42,15 @@
 | **05 · Inventory** | Привязка слотов инвентаря и реактивное обновление выбора | [`InventoryWindowView`](Assets/Showcase/Scripts/Windows/05_Inventory/InventoryWindowView.cs) |
 | **06 · Theme Matrix** | Мгновенное переключение тем SMACSS/USS в рантайме без перезагрузки сцены | [`ThemeMatrixWindowView`](Assets/Showcase/Scripts/Windows/06_ThemeMatrix/ThemeMatrixWindowView.cs), [`ShowcaseThemeService`](Assets/Showcase/Scripts/Common/ShowcaseThemeService.cs) |
 | **Telemetry & Benchmark** | Автоматический прогон модулей и WebGL-мост метрик (`ProfilerRecorder`) | [`BenchmarkRunnerService`](Assets/Showcase/Scripts/Benchmark/BenchmarkRunnerService.cs), [`BenchmarkTelemetryService`](Assets/Showcase/Scripts/Benchmark/BenchmarkTelemetryService.cs) |
+
+### 2. macOS Tahoe Spatial Desk (виртуализация в 1 Draw Call)
+Десктопная оболочка ([`MacOSTahoeView`](Assets/Showcase/Scripts/Tahoe/MacOSTahoeView.cs)) с переключением тем `Dark`/`White`/`Indigo`, пулингом виртуализированных списков и инвентаря (`1 DC`) и заранее запечёнными `Dynamic` `SDFAA`-атласами шрифтов.
+
+### 3. RetroCrane3D (одновременные 2D Overlay + 3D WorldSpace поверхности)
+Аддитивная Addressables 3D-сцена ([`RetroCrane3D.unity`](Assets/Scenes/RetroCrane3D.unity), [`RetroCraneSceneScope`](Assets/Showcase/Scripts/RetroCrane/RetroCraneSceneScope.cs)) на базе `IUISurface` / `IUISurfaceRegistry`:
+- **Физический козловой кран (`CraneRigController`)**: кинематическая каретка и 6-звенная цепь на `ConfigurableJoint` с грузом, управляемая через `ToHold` кнопки пульта и клавиатуру (`WASD` / стрелки / `R` / `Space`).
+- **Наклонный 3D-пульт (`ManipulatorView` + `CursorTiltRig`)**: плоская 3D-поверхность `WorldSpaceUISurface` в стиле Cassette Cream с янтарным CRT-экраном, плавным наклоном вслед за курсором, левой верхней кнопкой списка симуляций (`SimulationsListView`) и правой верхней кнопкой перебора 3D-вьюх проекта перед камерой (`RetroCraneStageService` на `Stage3DSurface` с закрытием по `[ X ]`).
+- **2D-оверлей HUD (`RetroCraneHudView`)**: одновременный экранный интерфейс поверх 3D-сцены (`OverlayUISurface`, кнопка `<- BACK TO HUB` и возврат по `Escape`).
 
 ---
 
@@ -63,7 +75,7 @@
 
 - **Движок:** Unity `6000.6.7f1` (`URP 17.6.0`, `UI Toolkit`, `Addressables 4.1.2`, `Input System 1.20.1`)
 - **Архитектура и async:** `VContainer`, `UniTask`, `R3`, `ObservableCollections`, `ZString`, `NuGetForUnity`
-- **UI-фреймворк:** `com.reenbo.suif` (`v1.0.3`, локальный пакет `file:../../SUIF`)
+- **UI-фреймворк:** `com.reenbo.suif` (`v1.1.0`, локальный пакет `file:../../SUIF`)
 - **AI & Tooling:** `com.unity.pipeline` (`0.9.1-exp.1`), Unity CLI, сабмодуль `.agents` (`unity6-ai-workflow` `v1.4.3`)
 
 ---
