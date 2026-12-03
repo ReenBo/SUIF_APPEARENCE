@@ -1,0 +1,75 @@
+.sim-list-window {
+    position: absolute;
+    left: 28px;
+    top: 96px;
+    width: 340px;
+    height: 330px;
+    background-color: rgba(20, 19, 17, 0.94);
+    border-width: 2px;
+    border-color: rgba(255, 119, 34, 0.65);
+    border-radius: 14px;
+    padding: 14px;
+    flex-direction: column;
+}
+
+.sim-list-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(255, 119, 34, 0.28);
+    margin-bottom: 10px;
+}
+
+.sim-list-title {
+    -unity-font-definition: url("project://database/Assets/Showcase/Fonts/ChakraPetch-Bold%20SDF.asset?fileID=11400000&guid=081810ecbccc408459af0c31b74a01db&type=2#ChakraPetch-Bold SDF");
+    font-size: 16px;
+    color: #f3ede2;
+    letter-spacing: 1.2px;
+}
+
+.sim-list-close {
+    -unity-font-definition: url("project://database/Assets/Showcase/Fonts/IBMPlexMono-Regular%20SDF.asset?fileID=11400000&guid=c5d17d95b6accf7478a1d6380061734c&type=2#IBMPlexMono-Regular SDF");
+    font-size: 11px;
+    color: #ff9944;
+    background-color: rgba(255, 119, 34, 0.14);
+    border-width: 1px;
+    border-color: rgba(255, 119, 34, 0.45);
+    border-radius: 6px;
+    padding: 4px 8px;
+}
+
+.sim-list-close:hover {
+    background-color: #ff7722;
+    color: #141311;
+}
+
+.sim-list-body {
+    flex-grow: 1;
+    position: relative;
+    background-color: #131614;
+    border-width: 1.5px;
+    border-color: #595246;
+    border-radius: 10px;
+    padding: 8px;
+}
+
+.sim-list-control {
+    flex-grow: 1;
+    width: 100%;
+    height: 100%;
+}
+
+.sim-list-empty {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: 0;
+    bottom: 0;
+    -unity-font-definition: url("project://database/Assets/Showcase/Fonts/IBMPlexMono-Regular%20SDF.asset?fileID=11400000&guid=c5d17d95b6accf7478a1d6380061734c&type=2#IBMPlexMono-Regular SDF");
+    font-size: 12px;
+    color: #ff7722;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}

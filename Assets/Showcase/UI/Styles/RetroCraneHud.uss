@@ -1,0 +1,75 @@
+.crane-hud-root {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    padding: 18px 24px;
+    justify-content: space-between;
+}
+
+.crane-hud-topbar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.crane-hud-left {
+    flex-direction: row;
+    align-items: center;
+}
+
+.crane-hud-back-btn {
+    -unity-font: none;
+    -unity-font-definition: url("project://database/Assets/Showcase/Fonts/IBMPlexMono-Regular%20SDF.asset?fileID=11400000&guid=c5d17d95b6accf7478a1d6380061734c&type=2#IBMPlexMono-Regular SDF");
+    font-size: 12px;
+    color: #f3ede2;
+    background-color: rgba(24, 22, 19, 0.88);
+    border-width: 1.5px;
+    border-color: rgba(255, 119, 34, 0.55);
+    border-radius: 8px;
+    padding: 8px 14px;
+    margin-right: 14px;
+    letter-spacing: 1px;
+    transition-property: background-color, border-color, color;
+    transition-duration: 0.14s;
+}
+
+.crane-hud-back-btn:hover {
+    background-color: #ff7722;
+    border-color: #ff9944;
+    color: #141311;
+}
+
+.crane-hud-title-group {
+    flex-direction: column;
+}
+
+.crane-hud-eyebrow {
+    -unity-font: none;
+    -unity-font-definition: url("project://database/Assets/Showcase/Fonts/IBMPlexMono-Regular%20SDF.asset?fileID=11400000&guid=c5d17d95b6accf7478a1d6380061734c&type=2#IBMPlexMono-Regular SDF");
+    font-size: 10px;
+    color: #ff9944;
+    letter-spacing: 1.5px;
+}
+
+.crane-hud-title {
+    -unity-font: none;
+    -unity-font-definition: url("project://database/Assets/Showcase/Fonts/ChakraPetch-Bold%20SDF.asset?fileID=11400000&guid=081810ecbccc408459af0c31b74a01db&type=2#ChakraPetch-Bold SDF");
+    font-size: 20px;
+    color: #f3ede2;
+    letter-spacing: 1px;
+}
+
+.crane-hud-hint-pill {
+    -unity-font: none;
+    -unity-font-definition: url("project://database/Assets/Showcase/Fonts/IBMPlexMono-Regular%20SDF.asset?fileID=11400000&guid=c5d17d95b6accf7478a1d6380061734c&type=2#IBMPlexMono-Regular SDF");
+    font-size: 11px;
+    color: #d4cbb9;
+    background-color: rgba(20, 19, 17, 0.82);
+    border-width: 1px;
+    border-color: rgba(212, 203, 185, 0.28);
+    border-radius: 8px;
+    padding: 6px 12px;
+    letter-spacing: 0.8px;
+}
