@@ -463,7 +463,9 @@ namespace SUIF.Showcase.Editor
 
         private static Material CreateOrUpdateLitMaterial(string path, Color baseColor, float metallic, float smoothness)
         {
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var shader = Shader.Find("Universal Render Pipeline/Simple Lit")
+                ?? Shader.Find("Universal Render Pipeline/Lit")
+                ?? Shader.Find("Standard");
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (mat == null)
             {

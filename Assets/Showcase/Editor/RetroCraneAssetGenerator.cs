@@ -68,6 +68,14 @@ namespace SUIF.Showcase.Editor
 
             AssetDatabase.CreateAsset(fontAsset, assetPath);
 
+            var serializedFont = new SerializedObject(fontAsset);
+            var clearProp = serializedFont.FindProperty("m_ClearDynamicDataOnBuild");
+            if (clearProp != null)
+            {
+                clearProp.boolValue = false;
+                serializedFont.ApplyModifiedPropertiesWithoutUndo();
+            }
+
             if (fontAsset.atlasTexture != null)
             {
                 fontAsset.atlasTexture.name = $"{fontAsset.name} Atlas";
