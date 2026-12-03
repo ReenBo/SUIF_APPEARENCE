@@ -46,6 +46,22 @@ jobs:
           path: SUIF
           token: ${{ secrets.GH_PAT_SUIF || secrets.GITHUB_TOKEN }}
 
+      - name: Configure Swap & Memory Headroom
+        run: |
+          echo "=== Disk & Memory Before ==="
+          df -h / /mnt 2>/dev/null || df -h /
+          free -h
+          sudo rm -rf /usr/local/lib/android /opt/ghc || true
+          SWAP_TARGET="/swapfile_ci"
+          if [ -d /mnt ] && [ "$(df -BG --output=avail /mnt | tail -1 | tr -dc '0-9')" -ge 10 ]; then
+            SWAP_TARGET="/mnt/swapfile_ci"
+          fi
+          sudo fallocate -l 8G "$SWAP_TARGET" || sudo dd if=/dev/zero of="$SWAP_TARGET" bs=1M count=8192 status=none
+          sudo chmod 600 "$SWAP_TARGET"
+          sudo mkswap "$SWAP_TARGET"
+          sudo swapon "$SWAP_TARGET"
+          free -h
+
       - name: Cache Unity Library
         uses: actions/cache@v4
         with:
