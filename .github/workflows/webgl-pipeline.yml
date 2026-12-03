@@ -66,9 +66,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: SUIF_APPEARENCE/Library
-          key: Library-WebGL-${{ hashFiles('SUIF_APPEARENCE/Assets/**', 'SUIF_APPEARENCE/Packages/**', 'SUIF/**') }}
+          key: Library-WebGL-v2-${{ hashFiles('SUIF_APPEARENCE/Assets/**', 'SUIF_APPEARENCE/Packages/**', 'SUIF/**') }}
           restore-keys: |
-            Library-WebGL-
+            Library-WebGL-v2-
 
       - name: Build WebGL via GameCI
         uses: game-ci/unity-builder@v4
@@ -81,6 +81,17 @@ jobs:
           targetPlatform: WebGL
           buildMethod: SUIF.Editor.Build.WebGLBuilder.BuildFromCommandLine
           customParameters: -outputFolder Builds/WebGL
+
+      - name: Diagnostics on Build Failure
+        if: failure()
+        run: |
+          echo "=== Memory & Swap ==="
+          free -h
+          swapon --show || true
+          echo "=== Disk Usage ==="
+          df -h
+          echo "=== Kernel / OOM Logs ==="
+          sudo dmesg -T | grep -iE "oom|killed|out of memory|sigkill|unity|dotnet" | tail -n 40 || sudo dmesg -T | tail -n 30 || true
 
       - name: Prepare & Verify WebGL Build Directory
         run: |
