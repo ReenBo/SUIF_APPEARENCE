@@ -6,6 +6,7 @@ using SUIF.API;
 using SUIF.Showcase.Contracts;
 using SUIF.Showcase.Frame;
 using SUIF.Showcase.Hub;
+using SUIF.Showcase.RetroCrane;
 using SUIF.Showcase.Tahoe;
 using SUIF.Showcase.Windows.Counter;
 using SUIF.Showcase.Windows.Inventory;
@@ -38,6 +39,9 @@ namespace SUIF.Showcase.Services
         private readonly IInventoryService _inventoryService;
         private readonly IRecycledListService _recycledListService;
         private readonly IModalStateService _modalService;
+        private readonly ICraneManipulatorService _craneService;
+        private readonly IRetroCraneStageService _stageService;
+        private readonly IAdditiveSceneLoader _sceneLoader;
 
         private readonly ReactiveProperty<HubScreenId> _activeScreen = new(HubScreenId.Hub);
         private readonly ReactiveProperty<HubToastDto> _toastState = new(new HubToastDto(false, FutureSlotId.Future1, 0));
@@ -47,6 +51,7 @@ namespace SUIF.Showcase.Services
         private int _toastTriggerCounter;
         private bool _isTransitioning;
         private bool _tahoeLeasesAcquired;
+        private bool _retroCraneLeaseAcquired;
         private bool _disposed;
 
         public ReadOnlyReactiveProperty<HubScreenId> ActiveScreen => _activeScreen;
@@ -59,7 +64,10 @@ namespace SUIF.Showcase.Services
             ICounterService counterService = null,
             IInventoryService inventoryService = null,
             IRecycledListService recycledListService = null,
-            IModalStateService modalService = null)
+            IModalStateService modalService = null,
+            ICraneManipulatorService craneService = null,
+            IAdditiveSceneLoader sceneLoader = null,
+            IRetroCraneStageService stageService = null)
         {
             _uiFlow = uiFlow ?? throw new ArgumentNullException(nameof(uiFlow));
             _lifecycleService = lifecycleService;
@@ -67,6 +75,9 @@ namespace SUIF.Showcase.Services
             _inventoryService = inventoryService;
             _recycledListService = recycledListService;
             _modalService = modalService;
+            _craneService = craneService;
+            _sceneLoader = sceneLoader;
+            _stageService = stageService;
         }
 
         public async UniTask OpenHubAsync(CancellationToken ct = default)
@@ -99,6 +110,23 @@ namespace SUIF.Showcase.Services
                     _uiFlow.Close<WelcomeHubView>();
                     _activeScreen.Value = HubScreenId.CyberPunkStyle;
                 }
+                else if (style == HubStyleType.RetroCrane3D)
+                {
+                    if (_craneService != null && !_retroCraneLeaseAcquired)
+                    {
+                        await _craneService.AcquireAsync(ct);
+                        _retroCraneLeaseAcquired = true;
+                    }
+
+                    if (_sceneLoader != null)
+                    {
+                        await _sceneLoader.LoadAdditiveSceneAsync(Data.ShowcaseDataKeys.RetroCraneScene, ct);
+                    }
+
+                    await _uiFlow.OpenAsync<RetroCraneHudView>(ct);
+                    _uiFlow.Close<WelcomeHubView>();
+                    _activeScreen.Value = HubScreenId.RetroCrane3D;
+                }
                 else
                 {
                     await AcquireTahoeServicesAsync(ct);
@@ -125,6 +153,20 @@ namespace SUIF.Showcase.Services
             {
                 CloseCyberPunkHierarchy();
                 _uiFlow.Close<MacOSTahoeView>();
+                if (_stageService != null)
+                {
+                    await _stageService.CloseAllAsync(ct);
+                }
+                _uiFlow.Close<RetroCraneHudView>();
+                if (_sceneLoader != null && _sceneLoader.IsSceneLoaded)
+                {
+                    await _sceneLoader.UnloadAdditiveSceneAsync(ct);
+                }
+                if (_retroCraneLeaseAcquired)
+                {
+                    _retroCraneLeaseAcquired = false;
+                    _craneService?.Release();
+                }
                 ReleaseTahoeServices();
                 _activeScreen.Value = HubScreenId.Hub;
                 await _uiFlow.OpenAsync<WelcomeHubView>(ct);

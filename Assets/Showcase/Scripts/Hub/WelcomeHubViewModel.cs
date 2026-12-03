@@ -35,6 +35,11 @@ namespace SUIF.Showcase.Hub
             OpenStyleAfterTransitionAsync(HubStyleType.MacOSTahoe).Forget();
         }
 
+        public void OpenRetroCrane3D()
+        {
+            OpenStyleAfterTransitionAsync(HubStyleType.RetroCrane3D).Forget();
+        }
+
         public void TriggerFuture1()
         {
             _hubNavigation.TriggerFutureSlot(FutureSlotId.Future1);

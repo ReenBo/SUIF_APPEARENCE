@@ -10,5 +10,7 @@ namespace SUIF.Showcase.Data
         public const string LifecycleCatalog = "Showcase/Data/LifecycleCatalog";
         public const string CounterCatalog = "Showcase/Data/CounterCatalog";
         public const string RecycledListCatalog = "Showcase/Data/RecycledListCatalog";
+        public const string RetroCraneCatalog = "Showcase/Data/RetroCraneCatalog";
+        public const string RetroCraneScene = "RetroCrane3D";
     }
 }

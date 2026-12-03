@@ -17,7 +17,8 @@ namespace SUIF.Showcase.Hub
         TahoeInv6,
         TahoeInv100,
         TahoeThemes,
-        TahoeDesktopCommand
+        TahoeDesktopCommand,
+        RetroCrane
     }
 
     public sealed class HubVectorIconEffect : IDisposable
@@ -103,6 +104,9 @@ namespace SUIF.Showcase.Hub
                     break;
                 case HubVectorIconKind.TahoeDesktopCommand:
                     DrawTahoeCommand(painter, ox, oy, s);
+                    break;
+                case HubVectorIconKind.RetroCrane:
+                    DrawRetroCrane(painter, ox, oy, s);
                     break;
             }
         }
@@ -314,6 +318,28 @@ namespace SUIF.Showcase.Hub
             DrawRoundedRect(painter, ox, oy, s, 4f, 17.5f, 4.5f, 4.5f, 2.2f);
             painter.Stroke();
             DrawRoundedRect(painter, ox, oy, s, 17.5f, 17.5f, 4.5f, 4.5f, 2.2f);
+            painter.Stroke();
+        }
+
+        private void DrawRetroCrane(Painter2D painter, float ox, float oy, float s)
+        {
+            painter.strokeColor = _primaryColor;
+            painter.lineWidth = 1.8f * s;
+            painter.BeginPath();
+            painter.MoveTo(Pt(ox, oy, s, 4f, 22f));
+            painter.LineTo(Pt(ox, oy, s, 4f, 5f));
+            painter.LineTo(Pt(ox, oy, s, 22f, 5f));
+            painter.LineTo(Pt(ox, oy, s, 22f, 22f));
+            painter.Stroke();
+
+            painter.strokeColor = _accentColor;
+            painter.lineWidth = 1.6f * s;
+            painter.BeginPath();
+            painter.MoveTo(Pt(ox, oy, s, 13f, 5f));
+            painter.LineTo(Pt(ox, oy, s, 13f, 12.5f));
+            painter.Stroke();
+
+            DrawRoundedRect(painter, ox, oy, s, 9.2f, 12.5f, 7.6f, 7.6f, 1.8f);
             painter.Stroke();
         }
 

@@ -41,11 +41,11 @@
                             <ui:Label text="MacOSTahoe" class="card-label" picking-mode="Ignore" />
                         </ui:Button>
 
-                        <ui:Button name="card-future1" class="squircle-card card-future">
+                        <ui:Button name="card-retrocrane" class="squircle-card card-retrocrane">
                             <ui:VisualElement class="card-emblem-box" picking-mode="Ignore">
-                                <ui:VisualElement name="emblem-future1" class="card-emblem-icon" picking-mode="Ignore" />
+                                <ui:VisualElement name="emblem-retrocrane" class="card-emblem-icon" picking-mode="Ignore" />
                             </ui:VisualElement>
-                            <ui:Label text="Future1" class="card-label card-label-muted" picking-mode="Ignore" />
+                            <ui:Label text="RetroCrane3D" class="card-label" picking-mode="Ignore" />
                         </ui:Button>
 
                         <ui:Button name="card-future2" class="squircle-card card-future">
